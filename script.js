@@ -59,7 +59,28 @@
     { id: "button_addict", name: "Button Addict", desc: "Press 1,000 times in a single day." },
     { id: "rapid_fire", name: "Rapid Fire", desc: "Finish a Rapid challenge under 3 seconds." },
     { id: "night_owl", name: "Night Owl", desc: "Press between midnight and 4 AM." },
-    { id: "curious", name: "Curious", desc: "Open every panel." }
+    { id: "curious", name: "Curious", desc: "Open every panel, including Achievements." }
+  ];
+
+  var APP_STORAGE_KEYS = [
+    "pressCount",
+    "theme",
+    "buttonColor",
+    "buttonText",
+    "buttonSize",
+    "borderRadius",
+    "depth",
+    "sound",
+    "soundEnabled",
+    "hapticsEnabled",
+    "animationsReduced",
+    "effect",
+    "background",
+    "preset",
+    "mode",
+    "stats",
+    "achievements",
+    "openedPanels"
   ];
 
   var PANEL_IDS = ["customize-panel", "stats-panel", "achievements-panel", "modes-panel", "settings-panel", "about-panel"];
@@ -93,7 +114,7 @@
     startedAt: Date.now()
   };
   var rapid = { running: false, startTime: 0, count: 0, timerId: null, resetTimer: null };
-  var openedPanels = {};
+  var openedPanels = loadOpenedPanels();
   var previewActive = false;
   var savedAppearance = null;
 
@@ -165,6 +186,8 @@
   var statSession = document.getElementById("stat-session");
   var statStreak = document.getElementById("stat-streak");
   var statFastest = document.getElementById("stat-fastest");
+  var statRapid = document.getElementById("stat-rapid");
+  var achievementList = document.getElementById("achievement-list");
 
   initialize();
 
@@ -237,7 +260,9 @@
       return;
     }
     try {
-      storage.clear();
+      for (var index = 0; index < APP_STORAGE_KEYS.length; index += 1) {
+        storage.removeItem(APP_STORAGE_KEYS[index]);
+      }
     } catch (error) {
       // Reset still updates the current session if storage is unavailable.
     }
@@ -334,7 +359,8 @@
       date: typeof data.date === "string" ? data.date : todayKey(),
       today: Number.isFinite(Number(data.today)) ? Math.max(0, Math.round(Number(data.today))) : 0,
       bestStreak: Number.isFinite(Number(data.bestStreak)) ? Math.max(0, Math.round(Number(data.bestStreak))) : 0,
-      fastest10: Number.isFinite(Number(data.fastest10)) && Number(data.fastest10) > 0 ? Math.round(Number(data.fastest10)) : null
+      fastest10: Number.isFinite(Number(data.fastest10)) && Number(data.fastest10) > 0 ? Math.round(Number(data.fastest10)) : null,
+      rapidBest: Number.isFinite(Number(data.rapidBest)) && Number(data.rapidBest) > 0 ? Math.round(Number(data.rapidBest)) : null
     };
 
     if (loaded.date !== todayKey()) {
@@ -374,6 +400,31 @@
 
   function saveAchievements() {
     writeStorage("achievements", JSON.stringify(Object.keys(achievements)));
+  }
+
+  function loadOpenedPanels() {
+    var raw = readStorage("openedPanels");
+    var list = null;
+    var opened = {};
+    if (raw) {
+      try {
+        list = JSON.parse(raw);
+      } catch (error) {
+        list = null;
+      }
+    }
+    if (Array.isArray(list)) {
+      for (var index = 0; index < list.length; index += 1) {
+        if (PANEL_IDS.indexOf(list[index]) !== -1) {
+          opened[list[index]] = true;
+        }
+      }
+    }
+    return opened;
+  }
+
+  function saveOpenedPanels() {
+    writeStorage("openedPanels", JSON.stringify(Object.keys(openedPanels)));
   }
 
   function savePreference(key, value) {
@@ -540,10 +591,39 @@
     if (statSession) statSession.textContent = session.count.toLocaleString();
     if (statStreak) statStreak.textContent = stats.bestStreak.toLocaleString();
     if (statFastest) statFastest.textContent = stats.fastest10 ? (stats.fastest10 / 1000).toFixed(2) + "s" : "—";
+    if (statRapid) statRapid.textContent = stats.rapidBest ? (stats.rapidBest / 1000).toFixed(2) + "s" : "—";
   }
 
   function renderAchievements() {
-    var items = document.querySelectorAll(".achievement");
+    if (!achievementList) {
+      return;
+    }
+    if (!achievementList.childElementCount) {
+      for (var def = 0; def < ACHIEVEMENTS.length; def += 1) {
+        var item = document.createElement("li");
+        item.className = "achievement";
+        item.setAttribute("data-achievement", ACHIEVEMENTS[def].id);
+
+        var badge = document.createElement("span");
+        badge.className = "achievement-badge";
+        badge.setAttribute("aria-hidden", "true");
+        badge.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>';
+
+        var copy = document.createElement("div");
+        copy.className = "achievement-copy";
+        var title = document.createElement("h3");
+        title.textContent = ACHIEVEMENTS[def].name;
+        var desc = document.createElement("p");
+        desc.textContent = ACHIEVEMENTS[def].desc;
+        copy.appendChild(title);
+        copy.appendChild(desc);
+        item.appendChild(badge);
+        item.appendChild(copy);
+        achievementList.appendChild(item);
+      }
+    }
+
+    var items = achievementList.querySelectorAll(".achievement");
     for (var index = 0; index < items.length; index += 1) {
       var id = items[index].getAttribute("data-achievement");
       items[index].classList.toggle("is-unlocked", Boolean(achievements[id]));
@@ -1139,7 +1219,8 @@
       date: todayKey(),
       today: 0,
       bestStreak: 0,
-      fastest10: null
+      fastest10: null,
+      rapidBest: null
     };
     achievements = {};
     session.count = 0;
@@ -1216,6 +1297,7 @@
     updateTriggerStates();
 
     openedPanels[panel.id] = true;
+    saveOpenedPanels();
     evaluateAchievements();
 
     if (panel.id === "stats-panel") {
@@ -1599,6 +1681,8 @@
     }
 
     evaluateAchievements();
+    var hour = new Date().getHours();
+    tryUnlock("night_owl", hour >= 0 && hour < 4);
     checkEasterEggs(now);
   }
 
@@ -1895,8 +1979,8 @@
       stopRapidTimer();
       rapid.running = false;
 
-      if (stats.fastest10 === null || elapsed < stats.fastest10) {
-        stats.fastest10 = elapsed;
+      if (stats.rapidBest === null || elapsed < stats.rapidBest) {
+        stats.rapidBest = elapsed;
         saveStats();
       }
       renderStats();
@@ -1974,9 +2058,6 @@
     tryUnlock("presses_10000", state.pressCount >= 10000);
     tryUnlock("presses_100000", state.pressCount >= 100000);
     tryUnlock("button_addict", stats.today >= 1000);
-
-    var hour = new Date().getHours();
-    tryUnlock("night_owl", hour >= 0 && hour < 4);
 
     var openedCount = 0;
     for (var index = 0; index < PANEL_IDS.length; index += 1) {

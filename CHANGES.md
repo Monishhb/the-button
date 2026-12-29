@@ -32,3 +32,27 @@ The project report was written against `d9cd09f`. Current `main` also includes `
 ### Skipped
 
 Nothing in this phase. Clipboard fallback was implemented; the automated check used the clipboard path because Chromium granted clipboard access.
+
+## Phase 2: Data and achievements
+
+### What changed
+
+- Night Owl unlocks only after a counted press when the local hour is 0–3. Visiting the page in that window is not enough.
+- Opened panel ids persist in a new `openedPanels` key so Curious survives reloads. Achievement copy now says Achievements counts too.
+- Reset removes only this app’s keys, including the legacy `soundEnabled` key. It no longer calls `localStorage.clear()`.
+- Rolling fastest-10 stays in `stats.fastest10`. Rapid challenge times write `stats.rapidBest`. Stats labels both, and “Best streak” is now “Best press burst” with the 2-second gap rule explained.
+- Achievement names and descriptions render from the `ACHIEVEMENTS` array. The HTML list is an empty host.
+
+### Code vs report / prompt
+
+- Existing saved `stats.fastest10` values were left in place. Older Rapid times that had already been written into that field cannot be separated after the fact.
+
+### Verified
+
+- `node --check script.js`
+- Playwright: achievement copy comes from JS and Curious mentions Achievements; Night Owl stays locked on load (including a mocked 02:15 clock) and unlocks on a mocked 02:15 press; opened panels persist across reload; Stats labels; reset leaves an unrelated `localStorage` key and removes app keys.
+- Existing `test-results/mobile-check.js`: 7 viewports passed press, error, and horizontal-scroll checks.
+
+### Skipped
+
+- A live Rapid challenge was not played end-to-end in this phase; Rapid now writes `rapidBest` in code, and the Stats label is present.

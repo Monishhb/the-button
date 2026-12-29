@@ -359,15 +359,19 @@
               <dd id="stat-session">0</dd>
             </div>
             <div class="stat">
-              <dt>Best streak</dt>
+              <dt>Best press burst</dt>
               <dd id="stat-streak">0</dd>
             </div>
-            <div class="stat stat-wide">
-              <dt>Fastest 10 presses</dt>
+            <div class="stat">
+              <dt>Fastest 10 (≤2s gaps)</dt>
               <dd id="stat-fastest">—</dd>
             </div>
+            <div class="stat">
+              <dt>Rapid best</dt>
+              <dd id="stat-rapid">—</dd>
+            </div>
           </dl>
-          <p class="section-copy stats-note">Stored locally in this browser. Nothing leaves your device.</p>
+          <p class="section-copy stats-note">Best press burst counts consecutive presses with gaps of 2 seconds or less. Fastest 10 uses a rolling window with the same gap rule. Rapid best is the Rapid challenge timer. Stored locally in this browser. Nothing leaves your device.</p>
         </section>
 
         <button class="text-button" type="button" data-panel="achievements-panel" aria-controls="achievements-panel" aria-expanded="false">View achievements</button>
@@ -387,89 +391,7 @@
         </button>
       </div>
       <div class="panel-content">
-        <ul class="achievement-list">
-          <li class="achievement" data-achievement="first_press">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>First Press</h3>
-              <p>Press the button for the very first time.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_100">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>100 Presses</h3>
-              <p>Press the button 100 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_1000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>1,000 Presses</h3>
-              <p>Press the button 1,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_10000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>10,000 Presses</h3>
-              <p>Press the button 10,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_100000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>100,000 Presses</h3>
-              <p>Press the button 100,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="button_addict">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Button Addict</h3>
-              <p>Press 1,000 times in a single day.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="rapid_fire">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Rapid Fire</h3>
-              <p>Finish a Rapid challenge under 3 seconds.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="night_owl">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Night Owl</h3>
-              <p>Press between midnight and 4 AM.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="curious">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Curious</h3>
-              <p>Open every panel.</p>
-            </div>
-          </li>
-        </ul>
+        <ul class="achievement-list" id="achievement-list"></ul>
       </div>
     </aside>
 
