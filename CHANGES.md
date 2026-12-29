@@ -133,3 +133,22 @@ Nothing in this phase. Clipboard fallback was implemented; the automated check u
 
 - Sound pitch and volume were wired into Web Audio, but they were not measured with an audio analyzer.
 - Rename uses `window.prompt`; that dialog was not exercised in the automated check.
+
+## Phase 6: New features
+
+### What changed
+
+- Stats now keep a daily streak and a last-7-days history inside the existing `stats` JSON.
+- Locked achievements show progress bars.
+- A session goal defaults to 50 presses and celebrates once when reached.
+- Focus mode hides chrome and leaves the button, counter, and an Exit focus button.
+- Settings can export and import stats, achievements, settings, and presets as JSON, with a confirm before overwrite.
+
+### Verified
+
+- Playwright: first press starts daily streak at 1; mocked yesterday data rolls today to 0 and continues the streak to 2; week chart has 7 bars; 9 achievement progress bars; session goal toast; focus mode hide/exit; export download and import restore; 1280×800 still fits.
+- Phase 1, 3, and 5 checks plus `test-results/mobile-check.js` passed.
+
+### Skipped
+
+- Import confirmation was auto-accepted in Playwright; a cancelled import was not separately tested.

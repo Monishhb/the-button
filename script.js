@@ -156,8 +156,12 @@
     "soundPitch",
     "hapticStrength",
     "shareScene",
-    "customPresets"
+    "customPresets",
+    "sessionGoal"
   ];
+
+  var sessionGoal = 50;
+  var goalCelebrated = false;
 
   var undoStack = [];
   var redoStack = [];
@@ -291,6 +295,7 @@
       state.sound = "muted";
     }
 
+    sessionGoal = readNumber("sessionGoal", 50, 10, 200);
     beginSharePreviewFromUrl();
 
     renderAll();
@@ -304,6 +309,7 @@
     bindKeyboardEvents();
     bindModeEvents();
     bindMenuEvents();
+    bindExtraFeatures();
 
     evaluateAchievements();
 
@@ -492,15 +498,47 @@
       today: Number.isFinite(Number(data.today)) ? Math.max(0, Math.round(Number(data.today))) : 0,
       bestStreak: Number.isFinite(Number(data.bestStreak)) ? Math.max(0, Math.round(Number(data.bestStreak))) : 0,
       fastest10: Number.isFinite(Number(data.fastest10)) && Number(data.fastest10) > 0 ? Math.round(Number(data.fastest10)) : null,
-      rapidBest: Number.isFinite(Number(data.rapidBest)) && Number(data.rapidBest) > 0 ? Math.round(Number(data.rapidBest)) : null
+      rapidBest: Number.isFinite(Number(data.rapidBest)) && Number(data.rapidBest) > 0 ? Math.round(Number(data.rapidBest)) : null,
+      dailyStreak: Number.isFinite(Number(data.dailyStreak)) ? Math.max(0, Math.round(Number(data.dailyStreak))) : 0,
+      lastActiveDate: typeof data.lastActiveDate === "string" ? data.lastActiveDate : "",
+      history: sanitizeHistory(data.history)
     };
 
     if (loaded.date !== todayKey()) {
+      if (loaded.today > 0) {
+        loaded.history[loaded.date] = loaded.today;
+      }
       loaded.date = todayKey();
       loaded.today = 0;
     }
 
+    if (loaded.lastActiveDate && loaded.lastActiveDate !== todayKey() && loaded.lastActiveDate !== shiftDateKey(todayKey(), -1)) {
+      loaded.dailyStreak = 0;
+    }
+
     return loaded;
+  }
+
+  function sanitizeHistory(raw) {
+    var history = {};
+    if (!raw || typeof raw !== "object") {
+      return history;
+    }
+    for (var key in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, key) && /^\d{4}-\d{2}-\d{2}$/.test(key)) {
+        var value = Math.max(0, Math.round(Number(raw[key])));
+        if (Number.isFinite(value)) {
+          history[key] = value;
+        }
+      }
+    }
+    return history;
+  }
+
+  function shiftDateKey(key, delta) {
+    var parts = key.split("-");
+    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + delta);
+    return todayKey(date);
   }
 
   function saveStats() {
@@ -869,6 +907,48 @@
     if (statStreak) statStreak.textContent = stats.bestStreak.toLocaleString();
     if (statFastest) statFastest.textContent = stats.fastest10 ? (stats.fastest10 / 1000).toFixed(2) + "s" : "—";
     if (statRapid) statRapid.textContent = stats.rapidBest ? (stats.rapidBest / 1000).toFixed(2) + "s" : "—";
+    var daily = document.getElementById("stat-daily");
+    if (daily) daily.textContent = String(stats.dailyStreak || 0);
+    renderWeekChart();
+    renderGoal();
+  }
+
+  function renderWeekChart() {
+    var chart = document.getElementById("week-chart");
+    if (!chart) return;
+    chart.textContent = "";
+    var max = 1;
+    var days = [];
+    for (var offset = 6; offset >= 0; offset -= 1) {
+      var key = shiftDateKey(todayKey(), -offset);
+      var count = key === stats.date ? stats.today : (stats.history[key] || 0);
+      days.push({ key: key, count: count });
+      if (count > max) max = count;
+    }
+    for (var index = 0; index < days.length; index += 1) {
+      var bar = document.createElement("div");
+      bar.className = "week-bar";
+      var fill = document.createElement("span");
+      fill.style.height = Math.max(4, Math.round((days[index].count / max) * 64)) + "px";
+      fill.title = days[index].count + " presses";
+      var label = document.createElement("small");
+      label.textContent = days[index].key.slice(8);
+      bar.appendChild(fill);
+      bar.appendChild(label);
+      chart.appendChild(bar);
+    }
+  }
+
+  function renderGoal() {
+    var fill = document.getElementById("goal-bar-fill");
+    var status = document.getElementById("goal-status");
+    var slider = document.getElementById("session-goal");
+    var output = document.getElementById("session-goal-value");
+    if (slider) slider.value = String(sessionGoal);
+    if (output) output.textContent = String(sessionGoal);
+    var ratio = Math.min(1, session.count / sessionGoal);
+    if (fill) fill.style.width = Math.round(ratio * 100) + "%";
+    if (status) status.textContent = session.count + " / " + sessionGoal + " this session";
   }
 
   function renderAchievements() {
@@ -892,8 +972,12 @@
         title.textContent = ACHIEVEMENTS[def].name;
         var desc = document.createElement("p");
         desc.textContent = ACHIEVEMENTS[def].desc;
+        var progress = document.createElement("div");
+        progress.className = "achievement-progress";
+        progress.appendChild(document.createElement("span"));
         copy.appendChild(title);
         copy.appendChild(desc);
+        copy.appendChild(progress);
         item.appendChild(badge);
         item.appendChild(copy);
         achievementList.appendChild(item);
@@ -904,7 +988,29 @@
     for (var index = 0; index < items.length; index += 1) {
       var id = items[index].getAttribute("data-achievement");
       items[index].classList.toggle("is-unlocked", Boolean(achievements[id]));
+      var fill = items[index].querySelector(".achievement-progress span");
+      if (fill) {
+        fill.style.width = Math.round(achievementProgress(id) * 100) + "%";
+      }
     }
+  }
+
+  function achievementProgress(id) {
+    if (achievements[id]) return 1;
+    if (id === "first_press") return Math.min(1, state.pressCount / 1);
+    if (id === "presses_100") return Math.min(1, state.pressCount / 100);
+    if (id === "presses_1000") return Math.min(1, state.pressCount / 1000);
+    if (id === "presses_10000") return Math.min(1, state.pressCount / 10000);
+    if (id === "presses_100000") return Math.min(1, state.pressCount / 100000);
+    if (id === "button_addict") return Math.min(1, stats.today / 1000);
+    if (id === "curious") {
+      var opened = 0;
+      for (var index = 0; index < PANEL_IDS.length; index += 1) {
+        if (openedPanels[PANEL_IDS[index]]) opened += 1;
+      }
+      return opened / PANEL_IDS.length;
+    }
+    return 0;
   }
 
   function shouldReduceMotion() {
@@ -1594,7 +1700,9 @@
 
     hapticsToggle.addEventListener("change", function () {
       state.hapticsEnabled = hapticsToggle.checked;
+      state.hapticStrength = hapticsToggle.checked ? (state.hapticStrength === "strong" ? "strong" : "light") : "off";
       savePreference("hapticsEnabled", state.hapticsEnabled);
+      savePreference("hapticStrength", state.hapticStrength);
     });
 
     effectSelect.addEventListener("change", function () {
@@ -1650,8 +1758,13 @@
       today: 0,
       bestStreak: 0,
       fastest10: null,
-      rapidBest: null
+      rapidBest: null,
+      dailyStreak: 0,
+      lastActiveDate: "",
+      history: {}
     };
+    sessionGoal = 50;
+    goalCelebrated = false;
     achievements = {};
     session.count = 0;
     session.streak = 0;
@@ -2164,6 +2277,14 @@
       stats.today = 0;
     }
     stats.today += 1;
+    if (!stats.history) stats.history = {};
+    stats.history[stats.date] = stats.today;
+    if (stats.lastActiveDate !== stats.date) {
+      stats.dailyStreak = stats.lastActiveDate === shiftDateKey(stats.date, -1) ? (stats.dailyStreak || 0) + 1 : 1;
+      stats.lastActiveDate = stats.date;
+    } else if (!stats.dailyStreak) {
+      stats.dailyStreak = 1;
+    }
 
     if (session.lastPressAt && now - session.lastPressAt <= 2000) {
       session.streak += 1;
@@ -2197,6 +2318,18 @@
     var hour = new Date().getHours();
     tryUnlock("night_owl", hour >= 0 && hour < 4);
     checkEasterEggs(now);
+    checkSessionGoal();
+  }
+
+  function checkSessionGoal() {
+    if (!goalCelebrated && session.count >= sessionGoal) {
+      goalCelebrated = true;
+      showStatus("Session goal reached.");
+      showToast("Session goal", sessionGoal + " presses");
+      if (!shouldReduceMotion()) {
+        pulseClass(document.body, "is-overdrive", 720);
+      }
+    }
   }
 
   function updateFastestWindow() {
@@ -3177,5 +3310,94 @@
         if (nameInput) nameInput.value = "";
       });
     }
+  }
+
+  function bindExtraFeatures() {
+    var goalSlider = document.getElementById("session-goal");
+    if (goalSlider) {
+      goalSlider.addEventListener("input", function () {
+        sessionGoal = clamp(Math.round(Number(goalSlider.value)), 10, 200);
+        savePreference("sessionGoal", sessionGoal);
+        goalCelebrated = session.count >= sessionGoal;
+        renderGoal();
+      });
+    }
+
+    var focusEnter = document.getElementById("focus-enter");
+    var focusExit = document.getElementById("focus-exit");
+    if (focusEnter) {
+      focusEnter.addEventListener("click", function () {
+        document.body.classList.add("focus-mode");
+        if (focusExit) focusExit.hidden = false;
+      });
+    }
+    if (focusExit) {
+      focusExit.addEventListener("click", function () {
+        document.body.classList.remove("focus-mode");
+        focusExit.hidden = true;
+      });
+    }
+
+    var exportButton = document.getElementById("export-data");
+    if (exportButton) {
+      exportButton.addEventListener("click", exportAppData);
+    }
+    var importInput = document.getElementById("import-data");
+    if (importInput) {
+      importInput.addEventListener("change", function () {
+        if (importInput.files && importInput.files[0]) {
+          importAppData(importInput.files[0]);
+        }
+        importInput.value = "";
+      });
+    }
+  }
+
+  function exportAppData() {
+    var payload = { version: 1, exportedAt: new Date().toISOString(), data: {} };
+    for (var index = 0; index < APP_STORAGE_KEYS.length; index += 1) {
+      var key = APP_STORAGE_KEYS[index];
+      var value = readStorage(key);
+      if (value !== null) {
+        payload.data[key] = value;
+      }
+    }
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "the-button-data.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function importAppData(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed = null;
+      try {
+        parsed = JSON.parse(String(reader.result || ""));
+      } catch (error) {
+        showStatus("Import file is not valid JSON");
+        return;
+      }
+      if (!parsed || typeof parsed !== "object" || !parsed.data || typeof parsed.data !== "object") {
+        showStatus("Import file is missing data");
+        return;
+      }
+      if (!window.confirm("Importing will overwrite this app's saved stats, achievements, settings, and presets. Continue?")) {
+        return;
+      }
+      for (var index = 0; index < APP_STORAGE_KEYS.length; index += 1) {
+        var key = APP_STORAGE_KEYS[index];
+        if (Object.prototype.hasOwnProperty.call(parsed.data, key) && typeof parsed.data[key] === "string") {
+          writeStorage(key, parsed.data[key]);
+        }
+      }
+      window.location.reload();
+    };
+    reader.readAsText(file);
   }
 }());

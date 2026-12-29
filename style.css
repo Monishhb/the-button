@@ -2932,6 +2932,87 @@ body.custom-background {
   gap: 6px;
 }
 
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 88px;
+  margin-top: 16px;
+}
+
+.week-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.week-bar span {
+  display: block;
+  width: 100%;
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: rgba(var(--accent-rgb), 0.55);
+}
+
+.week-bar small {
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.48rem;
+}
+
+.goal-bar,
+.achievement-progress {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.goal-bar span,
+.achievement-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: rgba(var(--accent-rgb), 0.8);
+}
+
+.focus-enter {
+  margin-top: 12px;
+  width: auto;
+  padding: 0 16px;
+}
+
+.focus-exit {
+  position: fixed;
+  z-index: 80;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-fill-strong);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+body.focus-mode .site-header,
+body.focus-mode .header-menu,
+body.focus-mode .bottom-nav,
+body.focus-mode .hero-intro,
+body.focus-mode .mode-line,
+body.focus-mode .key-hint,
+body.focus-mode .site-footer,
+body.focus-mode .focus-enter,
+body.focus-mode .share-preview {
+  display: none !important;
+}
+
 .share-scene-toggle {
   display: flex;
   align-items: center;

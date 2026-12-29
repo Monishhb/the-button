@@ -187,6 +187,8 @@
       </div>
     </div>
 
+    <button class="focus-exit" id="focus-exit" type="button" hidden>Exit focus</button>
+
     <main class="stage">
       <div class="experience">
         <section class="hero-intro" aria-labelledby="hero-title">
@@ -222,6 +224,7 @@
           </div>
 
           <p class="key-hint"><kbd>Space</kbd> or <kbd>Enter</kbd> to press</p>
+          <button class="text-button focus-enter" id="focus-enter" type="button">Focus mode</button>
         </div>
 
         <footer class="site-footer">
@@ -586,7 +589,21 @@
               <dt>Rapid best</dt>
               <dd id="stat-rapid">—</dd>
             </div>
+            <div class="stat">
+              <dt>Daily streak</dt>
+              <dd id="stat-daily">0</dd>
+            </div>
           </dl>
+          <div class="week-chart" id="week-chart" aria-label="Presses in the last 7 days"></div>
+          <div class="control-group session-goal">
+            <div class="control-label-row">
+              <label for="session-goal">Session goal</label>
+              <output id="session-goal-value">50</output>
+            </div>
+            <input class="range-input" id="session-goal" type="range" min="10" max="200" step="10" value="50">
+            <div class="goal-bar" aria-hidden="true"><span id="goal-bar-fill"></span></div>
+            <p class="section-copy" id="goal-status">0 / 50 this session</p>
+          </div>
           <p class="section-copy stats-note">Best press burst counts consecutive presses with gaps of 2 seconds or less. Fastest 10 uses a rolling window with the same gap rule. Rapid best is the Rapid challenge timer. Stored locally in this browser. Nothing leaves your device.</p>
         </section>
 
@@ -732,6 +749,16 @@
               <option value="reduced">Reduced</option>
             </select>
           </div>
+        </section>
+
+        <section class="control-section" aria-labelledby="data-title">
+          <h3 id="data-title">Data</h3>
+          <p class="section-copy">Export or import stats, achievements, settings, and presets as JSON.</p>
+          <button class="text-button" id="export-data" type="button">Export JSON</button>
+          <label class="share-fallback-label">
+            <span>Import JSON</span>
+            <input class="text-input" id="import-data" type="file" accept="application/json,.json">
+          </label>
         </section>
 
         <section class="control-section reset-section" aria-labelledby="reset-title">
