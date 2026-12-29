@@ -4,3 +4,5 @@ node_modules/
 test-results/debug-390.png
 playwright-report/
 test-results/playwright/
+
+test-results/.last-run.json
