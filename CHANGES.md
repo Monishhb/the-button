@@ -56,3 +56,32 @@ Nothing in this phase. Clipboard fallback was implemented; the automated check u
 ### Skipped
 
 - A live Rapid challenge was not played end-to-end in this phase; Rapid now writes `rapidBest` in code, and the Stats label is present.
+
+## Phase 3: Layout, bugs, accessibility
+
+### What changed
+
+- Short landscape now hides the hero and shrinks the button so the counter and mode chip stay fully on screen at 844×390.
+- Desktop heights up to 820px compress the stage so the main screen fits at 1280×800 without scrolling.
+- CSS `:root --button-depth` is 10px, matching the JS default.
+- The theme toggle label shows the preference: System, Light, or Dark.
+- Particle cleanup removes only the particles that spawn created.
+- Inter was removed from the UI font stack.
+- A noscript note explains that the toy needs JavaScript.
+- Open panels set `inert` on the header, menu, nav, stage, share banner, and backdrop.
+- `aria-pressed` was removed from the press button.
+- Opening the header menu moves focus to the first item, Tab is trapped, and Escape returns focus to the toggle.
+- Closing Achievements returns to Stats and restores focus to View achievements.
+- The visible counter is `aria-live="off"`. A polite live region announces the total after 800ms of quiet.
+- The key hint says Space or Enter.
+
+### Verified
+
+- `node --check script.js`
+- Playwright layout: counter and mode chip fully inside 844×390; 1280×800 document height fits the viewport. Existing mobile-check recorded landscape mode chip bottom 367 and desktop stage height 800.
+- Playwright a11y: default depth 10px, no Inter, no `aria-pressed`, counter live off, hint text, theme label System, noscript present, inert on/off, Achievements focus return, header menu focus.
+- Existing `test-results/mobile-check.js` passed on 7 viewports.
+
+### Skipped
+
+- Screen-reader announcement timing was not listened to with an actual AT; the live-region attributes and throttle were checked in the DOM.

@@ -11,6 +11,9 @@
     <script src="script.js" defer></script>
   </head>
   <body>
+    <noscript>
+      <p class="noscript-note">The Button needs JavaScript for pressing, saving stats, and customization. You can still read this page, but the toy will not run.</p>
+    </noscript>
     <div class="backdrop" aria-hidden="true">
       <div class="backdrop-arc backdrop-arc-top"></div>
       <div class="backdrop-arc backdrop-arc-bottom"></div>
@@ -197,7 +200,7 @@
 
         <div class="button-area">
           <div class="button-housing">
-            <button class="press-button" id="press-button" type="button" aria-label="Press the button" aria-pressed="false">
+            <button class="press-button" id="press-button" type="button" aria-label="Press the button">
               <span id="button-label">GLOW</span>
             </button>
             <div class="button-fx button-fx-in" aria-hidden="true"></div>
@@ -205,8 +208,9 @@
           </div>
 
           <div class="counter">
-            <output class="counter-number" id="press-count" aria-live="polite" aria-atomic="true">0</output>
+            <output class="counter-number" id="press-count" aria-live="off">0</output>
             <span class="counter-label">PRESSES</span>
+            <span class="sr-only" id="press-count-live" aria-live="polite" aria-atomic="true"></span>
           </div>
 
           <div class="mode-line">
@@ -217,7 +221,7 @@
             <p class="mode-status" id="mode-status" aria-live="polite"></p>
           </div>
 
-          <p class="key-hint" aria-hidden="true"><kbd>Space</kbd> to press</p>
+          <p class="key-hint"><kbd>Space</kbd> or <kbd>Enter</kbd> to press</p>
         </div>
 
         <footer class="site-footer">

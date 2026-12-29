@@ -121,6 +121,8 @@
   var activePress = null;
   var activePanel = null;
   var lastFocusedElement = null;
+  var panelReturnFocus = null;
+  var panelStack = [];
   var closeTimer = null;
   var releaseTimer = null;
   var shareTimer = null;
@@ -142,6 +144,8 @@
   var fxOut = buttonHousing ? buttonHousing.querySelector(".button-fx-out") : null;
   var buttonLabel = document.getElementById("button-label");
   var pressCount = document.getElementById("press-count");
+  var pressCountLive = document.getElementById("press-count-live");
+  var countAnnounceTimer = null;
   var themeToggles = document.querySelectorAll("[data-theme-toggle]");
   var themeColorMeta = document.getElementById("theme-color");
   var panelOverlay = document.getElementById("panel-overlay");
@@ -480,7 +484,7 @@
       var name = toggle.querySelector(".theme-name");
       var icon = toggle.querySelector(".theme-icon");
       if (name) {
-        name.textContent = resolvedLabel;
+        name.textContent = preferenceLabel;
       }
       if (icon) {
         icon.setAttribute("data-mode", state.theme);
@@ -546,6 +550,19 @@
 
   function renderCount() {
     pressCount.textContent = state.pressCount.toLocaleString();
+  }
+
+  function announceCount() {
+    if (!pressCountLive) {
+      return;
+    }
+    if (countAnnounceTimer) {
+      window.clearTimeout(countAnnounceTimer);
+    }
+    countAnnounceTimer = window.setTimeout(function () {
+      pressCountLive.textContent = state.pressCount.toLocaleString() + " presses";
+      countAnnounceTimer = null;
+    }, 800);
   }
 
   function renderMotion() {
@@ -1274,10 +1291,42 @@
     });
   }
 
+  function setBackgroundInert(inert) {
+    var regions = [
+      document.querySelector(".site-header"),
+      document.querySelector(".header-menu"),
+      document.querySelector(".bottom-nav"),
+      document.querySelector(".stage"),
+      document.getElementById("share-preview"),
+      document.querySelector(".backdrop")
+    ];
+    for (var index = 0; index < regions.length; index += 1) {
+      if (!regions[index]) {
+        continue;
+      }
+      if (inert) {
+        regions[index].setAttribute("inert", "");
+      } else {
+        regions[index].removeAttribute("inert");
+      }
+    }
+  }
+
   function openPanel(panel) {
     if (closeTimer) {
       window.clearTimeout(closeTimer);
       closeTimer = null;
+    }
+
+    var opener = document.activeElement;
+    if (activePanel && activePanel !== panel) {
+      panelStack.push({
+        panel: activePanel,
+        focus: opener
+      });
+    } else if (!activePanel) {
+      panelStack = [];
+      panelReturnFocus = opener;
     }
 
     document.querySelectorAll(".panel").forEach(function (otherPanel) {
@@ -1289,11 +1338,12 @@
     });
 
     activePanel = panel;
-    lastFocusedElement = document.activeElement;
+    lastFocusedElement = opener;
     panel.hidden = false;
     panel.setAttribute("aria-hidden", "false");
     panelOverlay.hidden = false;
     document.body.classList.add("panel-open");
+    setBackgroundInert(true);
     updateTriggerStates();
 
     openedPanels[panel.id] = true;
@@ -1324,18 +1374,40 @@
     }
 
     var panel = activePanel;
-    var focusTarget = lastFocusedElement;
-    activePanel = null;
-    lastFocusedElement = null;
+    var previous = panelStack.pop();
     panel.classList.remove("is-open");
     panel.setAttribute("aria-hidden", "true");
+    panel.hidden = true;
+
+    if (previous && previous.panel) {
+      activePanel = previous.panel;
+      lastFocusedElement = previous.focus;
+      previous.panel.hidden = false;
+      previous.panel.setAttribute("aria-hidden", "false");
+      previous.panel.classList.add("is-open");
+      panelOverlay.hidden = false;
+      document.body.classList.add("panel-open");
+      setBackgroundInert(true);
+      updateTriggerStates();
+      if (previous.panel.id === "stats-panel") {
+        renderStats();
+      }
+      var restore = previous.focus && previous.panel.contains(previous.focus) ? previous.focus : getFocusableElements(previous.panel)[0];
+      if (restore && typeof restore.focus === "function") {
+        restore.focus();
+      }
+      return;
+    }
+
+    activePanel = null;
+    lastFocusedElement = null;
     panelOverlay.classList.remove("is-open");
     updateTriggerStates();
 
     closeTimer = window.setTimeout(function () {
-      panel.hidden = true;
       panelOverlay.hidden = true;
       document.body.classList.remove("panel-open");
+      setBackgroundInert(false);
       closeTimer = null;
       if (homeButton && !activePanel) {
         homeButton.classList.add("is-active");
@@ -1343,6 +1415,8 @@
       }
     }, 280);
 
+    var focusTarget = panelReturnFocus;
+    panelReturnFocus = null;
     if (focusTarget && typeof focusTarget.focus === "function") {
       focusTarget.focus();
     }
@@ -1602,7 +1676,6 @@
     if (buttonHousing) {
       buttonHousing.classList.add("housing-pressed");
     }
-    pressButton.setAttribute("aria-pressed", "true");
     playPressSound();
     vibrateOnPress();
     return true;
@@ -1620,7 +1693,6 @@
       buttonHousing.classList.remove("housing-pressed");
     }
     pressButton.classList.add("is-releasing");
-    pressButton.setAttribute("aria-pressed", "false");
 
     if (!cancelled) {
       recordPress();
@@ -1672,6 +1744,7 @@
     savePreference("pressCount", state.pressCount);
     saveStats();
     renderCount();
+    announceCount();
     renderStats();
 
     if (!shouldReduceMotion()) {
@@ -1749,6 +1822,7 @@
     if (!fxOut) {
       return;
     }
+    var spawned = [];
     for (var index = 0; index < count; index += 1) {
       var node = document.createElement("span");
       node.className = "fx-particle";
@@ -1757,10 +1831,13 @@
       node.style.setProperty("--dx", Math.round(Math.cos(angle) * distance) + "px");
       node.style.setProperty("--dy", Math.round(Math.sin(angle) * distance) + "px");
       fxOut.appendChild(node);
+      spawned.push(node);
     }
     window.setTimeout(function () {
-      while (fxOut.firstChild) {
-        fxOut.removeChild(fxOut.firstChild);
+      for (var particle = 0; particle < spawned.length; particle += 1) {
+        if (spawned[particle].parentNode) {
+          spawned[particle].parentNode.removeChild(spawned[particle]);
+        }
       }
     }, 750);
   }
@@ -1881,6 +1958,32 @@
     headerMenu.hidden = false;
     menuToggle.setAttribute("aria-expanded", "true");
     menuToggle.setAttribute("aria-label", "Close menu");
+    var firstItem = headerMenu.querySelector(".header-menu-item");
+    if (firstItem) {
+      firstItem.focus();
+    }
+  }
+
+  function trapMenuFocus(event) {
+    if (!headerMenu || headerMenu.hidden || event.key !== "Tab") {
+      return;
+    }
+    var items = getFocusableElements(headerMenu);
+    if (menuToggle) {
+      items.unshift(menuToggle);
+    }
+    if (!items.length) {
+      return;
+    }
+    var first = items[0];
+    var last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function bindMenuEvents() {
@@ -1908,6 +2011,9 @@
       });
 
       document.addEventListener("keydown", function (event) {
+        if (!headerMenu.hidden && !activePanel) {
+          trapMenuFocus(event);
+        }
         if (event.key === "Escape" && !headerMenu.hidden && !activePanel) {
           closeHeaderMenu();
           menuToggle.focus();
@@ -1918,7 +2024,8 @@
     if (homeButton) {
       homeButton.addEventListener("click", function () {
         closeHeaderMenu();
-        if (activePanel) {
+        while (activePanel) {
+          panelStack = [];
           closePanel();
         }
         homeButton.classList.add("is-active");
