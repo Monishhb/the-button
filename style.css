@@ -48,10 +48,10 @@
   --button-ambient-shadow: rgba(25, 25, 22, 0.28);
   --button-pressed-shadow: rgba(25, 25, 22, 0.22);
 
-  --press-ms: 70ms;
-  --release-ms: 260ms;
-  --ease-press: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --ease-release: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --press-ms: 40ms;
+  --release-ms: 280ms;
+  --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-release: cubic-bezier(0.22, 1.4, 0.36, 1);
   --ease-panel: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -136,7 +136,14 @@ body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 220ms ease, color 220ms ease;
+  transition: background-color 320ms ease, color 320ms ease;
+}
+
+html.theme-crossfade body,
+html.theme-crossfade .site-header,
+html.theme-crossfade .bottom-nav,
+html.theme-crossfade .panel {
+  transition: background-color 320ms ease, color 320ms ease, border-color 320ms ease;
 }
 
 body::after {
@@ -939,7 +946,6 @@ body[data-background="minimal"] {
     0 0 48px rgba(var(--accent-rgb), 0.28);
   transition:
     transform var(--press-ms) var(--ease-press),
-    box-shadow var(--press-ms) var(--ease-press),
     border-radius 200ms ease;
   will-change: transform;
 }
@@ -978,6 +984,7 @@ body[data-background="minimal"] {
 
 .press-button.is-pressed {
   transform: translateY(var(--button-depth)) scale(0.988);
+  transition-duration: 0ms;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     inset 0 -2px 6px rgba(0, 0, 0, 0.2),
@@ -989,8 +996,11 @@ body[data-background="minimal"] {
 .press-button.is-releasing {
   transition:
     transform var(--release-ms) var(--ease-release),
-    box-shadow var(--release-ms) var(--ease-release),
     border-radius 200ms ease;
+}
+
+.press-button.is-releasing:not(.is-pressed) {
+  transform: translateY(-1px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1115,6 +1125,9 @@ body[data-background="minimal"] {
 }
 
 .counter-number {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 4.6ch;
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: clamp(1.7rem, 6vw, 2.1rem);
@@ -1123,6 +1136,29 @@ body[data-background="minimal"] {
   letter-spacing: 0.04em;
   line-height: 1;
   text-shadow: 0 0 24px rgba(255, 255, 255, 0.08);
+}
+
+.counter-digit {
+  display: inline-block;
+  width: 0.72em;
+  height: 1em;
+  overflow: hidden;
+  text-align: center;
+}
+
+.counter-digit-track {
+  display: block;
+  transition: transform 160ms var(--ease-panel);
+}
+
+.counter-digit-track span {
+  display: block;
+  height: 1em;
+}
+
+.counter-sep {
+  display: inline-block;
+  width: 0.4em;
 }
 
 .counter-number.tick {
@@ -1298,13 +1334,15 @@ body[data-background="minimal"] {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   transform: translateX(100%);
-  transition: transform 280ms var(--ease-panel), background-color 220ms ease, border-color 220ms ease;
+  opacity: 0.96;
+  transition: transform 320ms var(--ease-panel), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
   -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(1.7);
   backdrop-filter: blur(var(--glass-blur-strong)) saturate(1.7);
 }
 
 .panel.is-open {
   transform: translateX(0);
+  opacity: 1;
 }
 
 .panel-header {
@@ -2642,6 +2680,7 @@ body[data-mode="zen"] .counter-number.tick {
 
   .panel.is-open {
     transform: translateY(0);
+    opacity: 1;
   }
 
   .panel-header {
@@ -2769,4 +2808,37 @@ body[data-mode="zen"] .counter-number.tick {
 .animations-reduced .achievement.just-unlocked,
 .animations-reduced .toast {
   animation: none;
+}
+
+.animations-reduced .counter-digit-track,
+.animations-reduced .press-button.is-releasing:not(.is-pressed) {
+  transition: none;
+  transform: none;
+}
+
+html.tab-hidden .backdrop-aurora-a,
+html.tab-hidden .backdrop-aurora-b {
+  animation-play-state: paused;
+}
+
+html.low-power .site-header,
+html.low-power .header-menu,
+html.low-power .bottom-nav,
+html.low-power .panel,
+html.low-power .panel-header,
+html.low-power .mode-chip,
+html.low-power .key-hint,
+html.low-power .toast,
+html.low-power .share-preview,
+html.low-power .icon-button,
+html.low-power .panel-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.low-power .site-header,
+html.low-power .bottom-nav,
+html.low-power .panel,
+html.low-power .header-menu {
+  background: var(--glass-fill-strong);
 }

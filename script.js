@@ -132,6 +132,10 @@
   var lastChaosAt = 0;
   var lastOverdriveAt = 0;
   var audioContext = null;
+  var liveParticleCount = 0;
+  var MAX_LIVE_PARTICLES = 24;
+  var swipeStartY = 0;
+  var swipePanel = null;
   var AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
   var supportsPointerEvents = "PointerEvent" in window;
   var supportsHaptics = typeof navigator.vibrate === "function";
@@ -549,7 +553,65 @@
   }
 
   function renderCount() {
-    pressCount.textContent = state.pressCount.toLocaleString();
+    var text = state.pressCount.toLocaleString();
+    var now = Date.now();
+    var rapidBurst = pressCount._lastRenderAt && now - pressCount._lastRenderAt < 180;
+    pressCount._lastRenderAt = now;
+    if (shouldReduceMotion() || rapidBurst) {
+      if (pressCount._rollTimer) {
+        window.clearTimeout(pressCount._rollTimer);
+        pressCount._rollTimer = null;
+      }
+      pressCount.setAttribute("data-value", text);
+      pressCount.textContent = text;
+      return;
+    }
+
+    var previous = pressCount.getAttribute("data-value") || "";
+    pressCount.setAttribute("data-value", text);
+    pressCount.textContent = "";
+    if (pressCount._rollTimer) {
+      window.clearTimeout(pressCount._rollTimer);
+    }
+
+    for (var index = 0; index < text.length; index += 1) {
+      var character = text.charAt(index);
+      if (character < "0" || character > "9") {
+        var sep = document.createElement("span");
+        sep.className = "counter-sep";
+        sep.textContent = character;
+        pressCount.appendChild(sep);
+        continue;
+      }
+
+      var digit = document.createElement("span");
+      digit.className = "counter-digit";
+      var track = document.createElement("span");
+      track.className = "counter-digit-track";
+      var from = previous.length === text.length ? previous.charAt(index) : character;
+      if (from < "0" || from > "9") {
+        from = character;
+      }
+      var start = Number(from);
+      var end = Number(character);
+      var steps = start <= end ? end - start : 10 - start + end;
+      for (var step = 0; step <= steps; step += 1) {
+        var cell = document.createElement("span");
+        cell.textContent = String((start + step) % 10);
+        track.appendChild(cell);
+      }
+      digit.appendChild(track);
+      pressCount.appendChild(digit);
+      if (steps > 0) {
+        void track.offsetWidth;
+        track.style.transform = "translateY(-" + steps + "em)";
+      }
+    }
+
+    pressCount._rollTimer = window.setTimeout(function () {
+      pressCount.textContent = text;
+      pressCount._rollTimer = null;
+    }, 180);
   }
 
   function announceCount() {
@@ -695,6 +757,12 @@
         state.theme = themes[(currentIndex + 1) % themes.length];
         savePreference("theme", state.theme);
         renderTheme();
+        if (!shouldReduceMotion()) {
+          document.documentElement.classList.add("theme-crossfade");
+          window.setTimeout(function () {
+            document.documentElement.classList.remove("theme-crossfade");
+          }, 340);
+        }
       });
     }
 
@@ -709,6 +777,15 @@
     if (reducedMotionQuery) {
       addMediaListener(reducedMotionQuery, renderMotion);
     }
+
+    document.addEventListener("visibilitychange", function () {
+      document.documentElement.classList.toggle("tab-hidden", document.hidden);
+    });
+    document.documentElement.classList.toggle("tab-hidden", document.hidden);
+
+    var lowPower = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    document.documentElement.classList.toggle("low-power", Boolean(lowPower));
   }
 
   function addMediaListener(query, listener) {
@@ -1271,6 +1348,30 @@
 
     panelOverlay.addEventListener("click", closePanel);
 
+    document.querySelectorAll(".panel").forEach(function (panel) {
+      panel.addEventListener("touchstart", function (event) {
+        if (window.matchMedia && window.matchMedia("(min-width: 640px)").matches) {
+          return;
+        }
+        if (!event.changedTouches.length) {
+          return;
+        }
+        swipePanel = panel;
+        swipeStartY = event.changedTouches[0].clientY;
+      }, { passive: true });
+
+      panel.addEventListener("touchend", function (event) {
+        if (swipePanel !== panel || !event.changedTouches.length) {
+          return;
+        }
+        var delta = event.changedTouches[0].clientY - swipeStartY;
+        swipePanel = null;
+        if (delta > 72 && panel.scrollTop <= 0) {
+          closePanel();
+        }
+      });
+    });
+
     document.addEventListener("keydown", function (event) {
       if (!activePanel) {
         return;
@@ -1803,7 +1904,7 @@
     } else if (kind === "shockwave" && fxOut) {
       spawnFx(fxOut, "fx-shockwave");
     } else if (kind === "particles" && fxOut) {
-      spawnParticles(8);
+      spawnParticles(Math.min(8, Math.max(0, MAX_LIVE_PARTICLES - liveParticleCount)));
     }
   }
 
@@ -1822,22 +1923,25 @@
     if (!fxOut) {
       return;
     }
+    var allowed = Math.min(count, Math.max(0, MAX_LIVE_PARTICLES - liveParticleCount));
     var spawned = [];
-    for (var index = 0; index < count; index += 1) {
+    for (var index = 0; index < allowed; index += 1) {
       var node = document.createElement("span");
       node.className = "fx-particle";
-      var angle = (Math.PI * 2 * index) / count + Math.random() * 0.5;
+      var angle = (Math.PI * 2 * index) / Math.max(allowed, 1) + Math.random() * 0.5;
       var distance = 46 + Math.random() * 42;
       node.style.setProperty("--dx", Math.round(Math.cos(angle) * distance) + "px");
       node.style.setProperty("--dy", Math.round(Math.sin(angle) * distance) + "px");
       fxOut.appendChild(node);
       spawned.push(node);
+      liveParticleCount += 1;
     }
     window.setTimeout(function () {
       for (var particle = 0; particle < spawned.length; particle += 1) {
         if (spawned[particle].parentNode) {
           spawned[particle].parentNode.removeChild(spawned[particle]);
         }
+        liveParticleCount = Math.max(0, liveParticleCount - 1);
       }
     }, 750);
   }

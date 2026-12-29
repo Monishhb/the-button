@@ -85,3 +85,30 @@ Nothing in this phase. Clipboard fallback was implemented; the automated check u
 ### Skipped
 
 - Screen-reader announcement timing was not listened to with an actual AT; the live-region attributes and throttle were checked in the DOM.
+
+## Phase 4: Smoothness
+
+### What changed
+
+- Press-down transform is immediate (`0ms`). Release uses a spring curve and a 1px overshoot.
+- Press animation now transitions transform, not box-shadow.
+- Counter uses tabular digits, a reserved width, and a short roll on isolated presses. Rapid bursts skip the roll so taps stay cheap. After the roll, the counter text settles to the real total.
+- Live particles are capped at 24.
+- Aurora animation pauses while the tab is hidden.
+- Devices with 4 or fewer CPU cores, or 4 GB or less memory, drop stacked backdrop-filter blur.
+- Panels fade and slide over 320ms. Bottom sheets close on a downward swipe of more than 72px when scrolled to the top.
+- Theme changes add a 320ms crossfade class.
+
+### Verified
+
+- Playwright CPU throttle 4×, 390×844, 40 synthetic taps, ~1.2s sample:
+  - Before (phase 3 code): 40/40 counted, avg frame 21.91ms, p95 33.4ms, 16 frames over 20ms.
+  - After: 40/40 counted, avg frame 20.34ms, p95 33.4ms, 12 frames over 20ms.
+- Isolated press rolled, then settled to `1`. `visibilitychange` added `tab-hidden`.
+- Swipe down closed the Customize sheet at 390×844.
+- Phase 1 share checks, phase 3 layout/a11y checks, and `test-results/mobile-check.js` still passed.
+
+### Skipped
+
+- This VM did not hold 60fps under 4× CPU throttle either before or after (p95 stayed 33.4ms). No physical mid-range phone was available.
+- Weak-device blur cutting was implemented from `hardwareConcurrency` / `deviceMemory`; it was not profiled on a separate low-end device.
