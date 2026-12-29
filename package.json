@@ -1,0 +1,12 @@
+{
+  "name": "the-button",
+  "private": true,
+  "description": "A tiny offline-capable website dedicated to pressing one button.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

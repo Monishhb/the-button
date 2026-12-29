@@ -7,10 +7,15 @@
     <meta name="description" content="A beautifully crafted interactive button. Press. See. Repeat.">
     <title>The Button — Press. See. Repeat.</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0a'/%3E%3Crect x='5' y='5' width='22' height='22' rx='7' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23E53935'/%3E%3C/svg%3E">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
   </head>
   <body>
+    <noscript>
+      <p class="noscript-note">The Button needs JavaScript for pressing, saving stats, and customization. You can still read this page, but the toy will not run.</p>
+    </noscript>
     <div class="backdrop" aria-hidden="true">
       <div class="backdrop-arc backdrop-arc-top"></div>
       <div class="backdrop-arc backdrop-arc-bottom"></div>
@@ -176,6 +181,16 @@
       </button>
     </nav>
 
+    <div class="share-preview" id="share-preview" hidden>
+      <p class="share-preview-copy">Previewing a shared button. Nothing is saved until you apply it.</p>
+      <div class="share-preview-actions">
+        <button class="share-preview-apply" id="share-apply" type="button">Apply</button>
+        <button class="share-preview-keep" id="share-keep" type="button">Keep mine</button>
+      </div>
+    </div>
+
+    <button class="focus-exit" id="focus-exit" type="button" hidden>Exit focus</button>
+
     <main class="stage">
       <div class="experience">
         <section class="hero-intro" aria-labelledby="hero-title">
@@ -189,7 +204,7 @@
 
         <div class="button-area">
           <div class="button-housing">
-            <button class="press-button" id="press-button" type="button" aria-label="Press the button" aria-pressed="false">
+            <button class="press-button" id="press-button" type="button" aria-label="Press the button">
               <span id="button-label">GLOW</span>
             </button>
             <div class="button-fx button-fx-in" aria-hidden="true"></div>
@@ -197,8 +212,9 @@
           </div>
 
           <div class="counter">
-            <output class="counter-number" id="press-count" aria-live="polite" aria-atomic="true">0</output>
+            <output class="counter-number" id="press-count" aria-live="off">0</output>
             <span class="counter-label">PRESSES</span>
+            <span class="sr-only" id="press-count-live" aria-live="polite" aria-atomic="true"></span>
           </div>
 
           <div class="mode-line">
@@ -209,7 +225,8 @@
             <p class="mode-status" id="mode-status" aria-live="polite"></p>
           </div>
 
-          <p class="key-hint" aria-hidden="true"><kbd>Space</kbd> to press</p>
+          <p class="key-hint"><kbd>Space</kbd> or <kbd>Enter</kbd> to press</p>
+          <button class="text-button focus-enter" id="focus-enter" type="button">Focus mode</button>
         </div>
 
         <footer class="site-footer">
@@ -235,10 +252,83 @@
         </button>
       </div>
 
-      <div class="panel-content">
-        <section class="control-section" aria-labelledby="appearance-title">
-          <h3 id="appearance-title">Appearance</h3>
+      <div class="panel-content customize-content">
+        <div class="customize-preview" id="customize-preview">
+          <div class="preview-housing">
+            <div class="preview-button" id="preview-button"><span id="preview-label">GLOW</span></div>
+          </div>
+        </div>
 
+        <div class="customize-toolbar">
+          <button class="preset-button" id="undo-button" type="button">Undo</button>
+          <button class="preset-button" id="redo-button" type="button">Redo</button>
+          <button class="preset-button" id="surprise-button" type="button">Surprise me</button>
+        </div>
+
+        <div class="customize-tabs" role="tablist" aria-label="Customize sections">
+          <button class="customize-tab is-selected" type="button" role="tab" id="tab-shape" aria-controls="pane-shape" aria-selected="true" data-tab="shape">Shape</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-color" aria-controls="pane-color" aria-selected="false" data-tab="color">Color</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-text" aria-controls="pane-text" aria-selected="false" data-tab="text">Text</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-motion" aria-controls="pane-motion" aria-selected="false" data-tab="motion">Motion</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-sound" aria-controls="pane-sound" aria-selected="false" data-tab="sound">Sound</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-presets" aria-controls="pane-presets" aria-selected="false" data-tab="presets">Presets</button>
+        </div>
+
+        <section class="control-section customize-pane" id="pane-shape" role="tabpanel" aria-labelledby="tab-shape">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="size-slider">Size</label>
+              <output id="size-value">320px</output>
+            </div>
+            <input class="range-input" id="size-slider" type="range" min="150" max="400" step="1" value="320">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="radius-slider">Border radius</label>
+              <output id="radius-value">Pill</output>
+            </div>
+            <input class="range-input" id="radius-slider" type="range" min="0" max="200" step="1" value="200">
+            <div class="preset-row" role="group" aria-label="Border radius presets">
+              <button class="preset-button" type="button" data-radius="0">Square</button>
+              <button class="preset-button" type="button" data-radius="16">Rounded</button>
+              <button class="preset-button" type="button" data-radius="64">Very rounded</button>
+              <button class="preset-button" type="button" data-radius="200">Pill</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="depth-slider">Depth</label>
+              <output id="depth-value">10px</output>
+            </div>
+            <input class="range-input" id="depth-slider" type="range" min="2" max="16" step="1" value="10">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ratio-slider">Width / height</label>
+              <output id="ratio-value">1.00</output>
+            </div>
+            <input class="range-input" id="ratio-slider" type="range" min="70" max="140" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ring-slider">Ring thickness</label>
+              <output id="ring-value">0px</output>
+            </div>
+            <input class="range-input" id="ring-slider" type="range" min="0" max="16" step="1" value="0">
+          </div>
+          <button class="text-button" type="button" data-reset-tab="shape">Reset Shape</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-color" role="tabpanel" aria-labelledby="tab-color" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="fill-mode">Fill</label>
+            </div>
+            <select class="select-input" id="fill-mode">
+              <option value="solid">Solid</option>
+              <option value="gradient">Two-color gradient</option>
+            </select>
+          </div>
           <div class="control-group">
             <div class="control-label-row">
               <label for="color-picker">Color</label>
@@ -257,7 +347,50 @@
               </div>
             </div>
           </div>
+          <div class="control-group" id="gradient-fields">
+            <div class="control-label-row">
+              <label for="gradient-picker">Second color</label>
+              <output id="gradient-value">#67E8F9</output>
+            </div>
+            <input id="gradient-picker" type="color" value="#67E8F9" aria-label="Choose gradient color">
+            <div class="control-label-row">
+              <label for="angle-slider">Gradient angle</label>
+              <output id="angle-value">180°</output>
+            </div>
+            <input class="range-input" id="angle-slider" type="range" min="0" max="360" step="1" value="180">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ring-color">Ring color</label>
+            </div>
+            <input id="ring-color" type="color" value="#FFFFFF">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="glow-color">Glow color</label>
+            </div>
+            <input id="glow-color" type="color" value="#22D3EE">
+            <div class="control-label-row">
+              <label for="glow-slider">Glow strength</label>
+              <output id="glow-value">100%</output>
+            </div>
+            <input class="range-input" id="glow-slider" type="range" min="0" max="100" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="bg-color-1">Background color</label>
+            </div>
+            <input id="bg-color-1" type="color" value="#F2F1ED">
+            <div class="control-label-row">
+              <label for="bg-color-2">Background accent</label>
+            </div>
+            <input id="bg-color-2" type="color" value="#D6E4F0">
+            <button class="preset-button" id="clear-bg-colors" type="button">Use theme background</button>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="color">Reset Color</button>
+        </section>
 
+        <section class="control-section customize-pane" id="pane-text" role="tabpanel" aria-labelledby="tab-text" hidden>
           <div class="control-group">
             <div class="control-label-row">
               <label for="label-input">Label text</label>
@@ -265,40 +398,123 @@
             </div>
             <input class="text-input" id="label-input" type="text" maxlength="20" placeholder="GLOW" autocomplete="off">
           </div>
-
           <div class="control-group">
-            <div class="control-label-row">
-              <label for="size-slider">Size</label>
-              <output id="size-value">320px</output>
-            </div>
-            <input class="range-input" id="size-slider" type="range" min="150" max="400" step="1" value="320">
-          </div>
-
-          <div class="control-group">
-            <div class="control-label-row">
-              <label for="radius-slider">Border radius</label>
-              <output id="radius-value">Pill</output>
-            </div>
-            <input class="range-input" id="radius-slider" type="range" min="0" max="200" step="1" value="200">
-            <div class="preset-row" role="group" aria-label="Border radius presets">
-              <button class="preset-button" type="button" data-radius="0">Square</button>
-              <button class="preset-button" type="button" data-radius="16">Rounded</button>
-              <button class="preset-button" type="button" data-radius="64">Very rounded</button>
-              <button class="preset-button" type="button" data-radius="200">Pill</button>
+            <div class="preset-row" role="group" aria-label="Emoji labels">
+              <button class="preset-button" type="button" data-emoji="✨">✨</button>
+              <button class="preset-button" type="button" data-emoji="🔥">🔥</button>
+              <button class="preset-button" type="button" data-emoji="💥">💥</button>
+              <button class="preset-button" type="button" data-emoji="😎">😎</button>
             </div>
           </div>
-
           <div class="control-group">
             <div class="control-label-row">
-              <label for="depth-slider">Depth</label>
-              <output id="depth-value">10px</output>
+              <label for="label-color-mode">Label color</label>
             </div>
-            <input class="range-input" id="depth-slider" type="range" min="2" max="16" step="1" value="10">
+            <select class="select-input" id="label-color-mode">
+              <option value="auto">Auto contrast</option>
+              <option value="manual">Manual</option>
+            </select>
+            <input id="label-color" type="color" value="#111111" aria-label="Manual label color">
           </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="text-size-slider">Text size</label>
+              <output id="text-size-value">100%</output>
+            </div>
+            <input class="range-input" id="text-size-slider" type="range" min="70" max="140" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="text-weight">Weight</label>
+            </div>
+            <select class="select-input" id="text-weight">
+              <option value="500">Medium</option>
+              <option value="700">Bold</option>
+              <option value="800">Heavy</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="label-font">Font</label>
+            </div>
+            <select class="select-input" id="label-font">
+              <option value="system">System</option>
+              <option value="serif">Serif</option>
+              <option value="mono">Mono</option>
+              <option value="rounded">Rounded</option>
+            </select>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="text">Reset Text</button>
         </section>
 
-        <section class="control-section" aria-labelledby="presets-title">
-          <h3 id="presets-title">Presets</h3>
+        <section class="control-section customize-pane" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="travel-slider">Travel speed</label>
+              <output id="travel-value">100%</output>
+            </div>
+            <input class="range-input" id="travel-slider" type="range" min="50" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="spring-slider">Springiness</label>
+              <output id="spring-value">100%</output>
+            </div>
+            <input class="range-input" id="spring-slider" type="range" min="0" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="intensity-slider">Effect intensity</label>
+              <output id="intensity-value">100%</output>
+            </div>
+            <input class="range-input" id="intensity-slider" type="range" min="0" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="particle-color">Particle color</label>
+            </div>
+            <input id="particle-color" type="color" value="#FFFFFF">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="particle-count">Particle count</label>
+              <output id="particle-count-value">8</output>
+            </div>
+            <input class="range-input" id="particle-count" type="range" min="0" max="16" step="1" value="8">
+          </div>
+          <button class="text-button" type="button" data-reset-tab="motion">Reset Motion</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="volume-slider">Volume</label>
+              <output id="volume-value">100%</output>
+            </div>
+            <input class="range-input" id="volume-slider" type="range" min="0" max="100" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="pitch-slider">Pitch</label>
+              <output id="pitch-value">100%</output>
+            </div>
+            <input class="range-input" id="pitch-slider" type="range" min="60" max="160" step="1" value="100">
+          </div>
+          <button class="text-button" id="preview-sound" type="button">Preview sound</button>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="haptic-strength">Haptic strength</label>
+            </div>
+            <select class="select-input" id="haptic-strength">
+              <option value="off">Off</option>
+              <option value="light">Light</option>
+              <option value="strong">Strong</option>
+            </select>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="sound">Reset Sound</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
           <div class="preset-grid" role="group" aria-label="Button presets">
             <button class="preset-chip" type="button" data-preset="classic">Classic</button>
             <button class="preset-chip" type="button" data-preset="arcade">Arcade</button>
@@ -307,11 +523,28 @@
             <button class="preset-chip" type="button" data-preset="minimal">Minimal</button>
             <button class="preset-chip" type="button" data-preset="neon">Neon</button>
           </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="preset-name">Save current look</label>
+            </div>
+            <input class="text-input" id="preset-name" type="text" maxlength="20" placeholder="My preset" autocomplete="off">
+            <button class="text-button" id="save-preset" type="button">Save preset</button>
+          </div>
+          <div class="custom-preset-list" id="custom-preset-list"></div>
+          <button class="text-button" type="button" data-reset-tab="presets">Reset Presets</button>
         </section>
 
         <div class="share-row">
+          <label class="share-scene-toggle">
+            <input id="share-scene" type="checkbox">
+            Include scene (theme, background, effect, mode)
+          </label>
           <button class="text-button share-button" id="copy-link" type="button">Copy link</button>
-          <p class="share-hint">The URL updates as you customize. Anyone who opens it gets your button.</p>
+          <p class="share-hint">Copy a link to this look. Opening it shows a preview; nothing is saved until Apply.</p>
+          <label class="share-fallback-label" id="share-fallback-wrap" hidden>
+            <span>Copy this link</span>
+            <input class="text-input share-fallback" id="share-fallback" type="text" readonly>
+          </label>
         </div>
 
         <button class="text-button" id="reset-appearance" type="button">Reset appearance</button>
@@ -347,15 +580,33 @@
               <dd id="stat-session">0</dd>
             </div>
             <div class="stat">
-              <dt>Best streak</dt>
+              <dt>Best press burst</dt>
               <dd id="stat-streak">0</dd>
             </div>
-            <div class="stat stat-wide">
-              <dt>Fastest 10 presses</dt>
+            <div class="stat">
+              <dt>Fastest 10 (≤2s gaps)</dt>
               <dd id="stat-fastest">—</dd>
             </div>
+            <div class="stat">
+              <dt>Rapid best</dt>
+              <dd id="stat-rapid">—</dd>
+            </div>
+            <div class="stat">
+              <dt>Daily streak</dt>
+              <dd id="stat-daily">0</dd>
+            </div>
           </dl>
-          <p class="section-copy stats-note">Stored locally in this browser. Nothing leaves your device.</p>
+          <div class="week-chart" id="week-chart" aria-label="Presses in the last 7 days"></div>
+          <div class="control-group session-goal">
+            <div class="control-label-row">
+              <label for="session-goal">Session goal</label>
+              <output id="session-goal-value">50</output>
+            </div>
+            <input class="range-input" id="session-goal" type="range" min="10" max="200" step="10" value="50">
+            <div class="goal-bar" aria-hidden="true"><span id="goal-bar-fill"></span></div>
+            <p class="section-copy" id="goal-status">0 / 50 this session</p>
+          </div>
+          <p class="section-copy stats-note">Best press burst counts consecutive presses with gaps of 2 seconds or less. Fastest 10 uses a rolling window with the same gap rule. Rapid best is the Rapid challenge timer. Stored locally in this browser. Nothing leaves your device.</p>
         </section>
 
         <button class="text-button" type="button" data-panel="achievements-panel" aria-controls="achievements-panel" aria-expanded="false">View achievements</button>
@@ -375,89 +626,7 @@
         </button>
       </div>
       <div class="panel-content">
-        <ul class="achievement-list">
-          <li class="achievement" data-achievement="first_press">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>First Press</h3>
-              <p>Press the button for the very first time.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_100">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>100 Presses</h3>
-              <p>Press the button 100 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_1000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>1,000 Presses</h3>
-              <p>Press the button 1,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_10000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>10,000 Presses</h3>
-              <p>Press the button 10,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="presses_100000">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>100,000 Presses</h3>
-              <p>Press the button 100,000 times.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="button_addict">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Button Addict</h3>
-              <p>Press 1,000 times in a single day.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="rapid_fire">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Rapid Fire</h3>
-              <p>Finish a Rapid challenge under 3 seconds.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="night_owl">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Night Owl</h3>
-              <p>Press between midnight and 4 AM.</p>
-            </div>
-          </li>
-          <li class="achievement" data-achievement="curious">
-            <span class="achievement-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.2 2.7 1.1-5.8L3.6 9.7l5.9-.8z"></path></svg>
-            </span>
-            <div class="achievement-copy">
-              <h3>Curious</h3>
-              <p>Open every panel.</p>
-            </div>
-          </li>
-        </ul>
+        <ul class="achievement-list" id="achievement-list"></ul>
       </div>
     </aside>
 
@@ -572,6 +741,8 @@
             </select>
           </div>
 
+          <button class="text-button" id="focus-enter-settings" type="button">Focus mode</button>
+
           <div class="control-group">
             <div class="control-label-row">
               <label for="animation-setting">Motion</label>
@@ -582,6 +753,16 @@
               <option value="reduced">Reduced</option>
             </select>
           </div>
+        </section>
+
+        <section class="control-section" aria-labelledby="data-title">
+          <h3 id="data-title">Data</h3>
+          <p class="section-copy">Export or import stats, achievements, settings, and presets as JSON.</p>
+          <button class="text-button" id="export-data" type="button">Export JSON</button>
+          <label class="share-fallback-label">
+            <span>Import JSON</span>
+            <input class="text-input" id="import-data" type="file" accept="application/json,.json">
+          </label>
         </section>
 
         <section class="control-section reset-section" aria-labelledby="reset-title">

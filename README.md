@@ -1,12 +1,12 @@
 # The Button
 
-A tiny, offline-first website dedicated to pressing one button.
+A tiny website dedicated to pressing one button.
 
 **Press. See. Repeat.**
 
 ## Run locally
 
-No build step or dependency installation is required. Serve this directory with any static web server, for example:
+No build step is required to use the site. Serve this directory with any static web server, for example:
 
 ```sh
 python3 -m http.server 4173
@@ -14,32 +14,58 @@ python3 -m http.server 4173
 
 Then open <http://localhost:4173>.
 
-Opening `index.html` directly also works, including the button, customization, themes, and settings. A local server is useful for testing browser storage and deployment behavior.
+Opening `index.html` directly also works for pressing, customization, themes, and settings. The service worker is skipped on `file://`. A local server is needed for installable offline caching.
 
 ## Deploy
 
-The project is plain static HTML, CSS, and JavaScript. It can be deployed to GitHub Pages, Vercel, Netlify, or any static host by publishing the project directory.
+The project is plain static HTML, CSS, and JavaScript. Publish the project directory to GitHub Pages, Vercel, Netlify, or any static host. Keep `sw.js`, `manifest.webmanifest`, and `icons/` next to `index.html`.
 
-## What's inside (V2)
+## What's inside
 
-- Glassmorphism UI system (header, bottom nav, panels) over a physical, tactile button
-- Customization: color, label, size, border radius, depth, plus button presets (Classic, Arcade, Emergency, Bubble, Minimal, Neon)
+- Glass UI over a physical, tactile button
+- Customize tabs: Shape, Color, Text, Motion, Sound, and Presets, with a live preview
+- Built-in presets plus up to 12 saved looks, Surprise me, Undo/Redo, and per-tab reset
 - Press effects: none, ripple, glow, particles, shockwave
-- Statistics: total, today, session, best streak, fastest 10 presses (localStorage)
-- Achievements with unlock toasts (localStorage)
+- Statistics: total, today, session, press burst, rolling fastest 10, Rapid best, daily streak, last 7 days
+- Achievements with progress bars and unlock toasts
 - Modes: Classic, Rapid, Zen, Chaos
-- Backgrounds: solid, gradient, glow, aurora, minimal
-- Sound profiles via Web Audio: mechanical, soft, arcade, click, muted
-- Keyboard: Space/Enter press the button (desktop shows a subtle hint)
+- Session goal and Focus mode
+- Backgrounds: solid, gradient, glow, aurora, minimal, plus optional custom background colors
+- Sound profiles via Web Audio: mechanical, soft, arcade, click, muted. Default is muted
+- Volume, pitch, and haptic strength
+- Keyboard: Space or Enter press the button
 - Themes: system / light / dark
 - Reduced-motion support and iOS safe-area handling
+- Export and import of local data as JSON
+- Manifest and a small service worker for offline reloads after the first visit
+
+Sound stays muted until you choose a profile. Haptics run only when the browser supports vibration.
 
 ## Shareable configurations
 
-Button color, label, size, radius, and depth are encoded in the URL query string (for example `?color=cyan&label=YOH&depth=8`) and update live while customizing. Use **Copy link** in the Customize panel to copy the current configuration — opening that URL applies it. Named colors (`cyan`, `red`, ...) and 6-digit hex values are supported. Legacy hash links (`#c=7C3AED&t=PUSH`) still work. This is entirely client-side; nothing is sent anywhere.
+**Copy link** builds a URL with color, label, size, radius, and depth, including defaults. Other appearance fields are added when they are not default. The address bar does not change while you customize.
+
+Opening a shared link shows a preview with **Apply** and **Keep mine**. Nothing is saved until Apply. Editing in Customize counts as Apply. If the shared look already matches the saved look, no banner is shown.
+
+Missing fields use app defaults. Named colors, 3-digit hex, 6-digit hex, and a leading `#` are accepted. Query values win over legacy hash links (`#c=7C3AED&t=PUSH`). An optional **Include scene** toggle also shares theme, background, effect, and mode.
+
+This is entirely client-side. Stats and achievements stay in `localStorage`.
+
+## Tests
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+Playwright starts its own static server. The suite covers sharing, preview, old links, Night Owl, reset scope, Curious, day rollover, presets, undo/redo, export/import, layout, and offline reload.
 
 ## Files
 
-- `index.html` contains the semantic page and panel markup.
-- `style.css` contains the glass design system, responsive layout, themes, backgrounds, and tactile button styling.
-- `script.js` contains input handling, persistence, statistics, achievements, modes, sound, and accessibility behavior.
+- `index.html` contains the page and panel markup.
+- `style.css` contains the glass design system, layout, themes, and button styling.
+- `script.js` contains input, persistence, statistics, achievements, modes, sound, sharing, and accessibility.
+- `sw.js` caches the app shell for offline reloads.
+- `manifest.webmanifest` and `icons/` support installability.
+- `tests/` and `playwright.config.js` are the automated checks.
