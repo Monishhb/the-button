@@ -15,8 +15,59 @@
     effect: "ripple",
     background: "gradient",
     preset: "neon",
-    mode: "classic"
+    mode: "classic",
+    buttonRatio: 100,
+    ringThickness: 0,
+    fillMode: "solid",
+    gradientColor: "#67E8F9",
+    gradientAngle: 180,
+    ringColor: "#FFFFFF",
+    glowColor: "#22D3EE",
+    glowStrength: 100,
+    bgColor1: "",
+    bgColor2: "",
+    labelColorMode: "auto",
+    labelColor: "#111111",
+    textSize: 100,
+    textWeight: 800,
+    labelFont: "system",
+    travelSpeed: 100,
+    springiness: 100,
+    effectIntensity: 100,
+    particleColor: "#FFFFFF",
+    particleCount: 8,
+    soundVolume: 100,
+    soundPitch: 100,
+    hapticStrength: "light",
+    shareScene: false
   };
+
+  var FONT_STACKS = {
+    system: "inherit",
+    serif: "Georgia, 'Times New Roman', serif",
+    mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    rounded: "ui-rounded, 'Hiragino Maru Gothic ProN', sans-serif"
+  };
+  var HAPTIC_OPTIONS = ["off", "light", "strong"];
+  var FONT_OPTIONS = ["system", "serif", "mono", "rounded"];
+  var FILL_OPTIONS = ["solid", "gradient"];
+  var WEIGHT_OPTIONS = [500, 700, 800];
+  var TAB_FIELDS = {
+    shape: ["buttonSize", "borderRadius", "depth", "buttonRatio", "ringThickness"],
+    color: ["buttonColor", "fillMode", "gradientColor", "gradientAngle", "ringColor", "glowColor", "glowStrength", "bgColor1", "bgColor2"],
+    text: ["buttonText", "labelColorMode", "labelColor", "textSize", "textWeight", "labelFont"],
+    motion: ["travelSpeed", "springiness", "effectIntensity", "particleColor", "particleCount"],
+    sound: ["soundVolume", "soundPitch", "hapticStrength"],
+    presets: ["preset"]
+  };
+  var APPEARANCE_KEYS = [
+    "buttonColor", "buttonText", "buttonSize", "borderRadius", "depth", "preset",
+    "buttonRatio", "ringThickness", "fillMode", "gradientColor", "gradientAngle",
+    "ringColor", "glowColor", "glowStrength", "bgColor1", "bgColor2",
+    "labelColorMode", "labelColor", "textSize", "textWeight", "labelFont",
+    "travelSpeed", "springiness", "effectIntensity", "particleColor", "particleCount",
+    "soundVolume", "soundPitch", "hapticStrength"
+  ];
 
   var SOUND_OPTIONS = ["mechanical", "soft", "arcade", "click", "muted"];
   var EFFECT_OPTIONS = ["none", "ripple", "glow", "particles", "shockwave"];
@@ -80,8 +131,38 @@
     "mode",
     "stats",
     "achievements",
-    "openedPanels"
+    "openedPanels",
+    "buttonRatio",
+    "ringThickness",
+    "fillMode",
+    "gradientColor",
+    "gradientAngle",
+    "ringColor",
+    "glowColor",
+    "glowStrength",
+    "bgColor1",
+    "bgColor2",
+    "labelColorMode",
+    "labelColor",
+    "textSize",
+    "textWeight",
+    "labelFont",
+    "travelSpeed",
+    "springiness",
+    "effectIntensity",
+    "particleColor",
+    "particleCount",
+    "soundVolume",
+    "soundPitch",
+    "hapticStrength",
+    "shareScene",
+    "customPresets"
   ];
+
+  var undoStack = [];
+  var redoStack = [];
+  var customPresets = [];
+  var historyLock = false;
 
   var PANEL_IDS = ["customize-panel", "stats-panel", "achievements-panel", "modes-panel", "settings-panel", "about-panel"];
 
@@ -215,6 +296,7 @@
     renderAll();
     bindThemeEvents();
     bindCustomizationEvents();
+    bindAdvancedCustomization();
     bindSettingsEvents();
     bindPanelEvents();
     bindPressEvents();
@@ -320,8 +402,50 @@
       effect: readOption("effect", defaults.effect, EFFECT_OPTIONS),
       background: readOption("background", defaults.background, BACKGROUND_OPTIONS),
       preset: readOption("preset", defaults.preset, PRESET_OPTIONS.concat(["custom"])),
-      mode: readOption("mode", defaults.mode, MODE_OPTIONS)
+      mode: readOption("mode", defaults.mode, MODE_OPTIONS),
+      buttonRatio: readNumber("buttonRatio", defaults.buttonRatio, 70, 140),
+      ringThickness: readNumber("ringThickness", defaults.ringThickness, 0, 16),
+      fillMode: readOption("fillMode", defaults.fillMode, FILL_OPTIONS),
+      gradientColor: readStoredColor("gradientColor", defaults.gradientColor),
+      gradientAngle: readNumber("gradientAngle", defaults.gradientAngle, 0, 360),
+      ringColor: readStoredColor("ringColor", defaults.ringColor),
+      glowColor: readStoredColor("glowColor", defaults.glowColor),
+      glowStrength: readNumber("glowStrength", defaults.glowStrength, 0, 100),
+      bgColor1: readOptionalColor("bgColor1"),
+      bgColor2: readOptionalColor("bgColor2"),
+      labelColorMode: readOption("labelColorMode", defaults.labelColorMode, ["auto", "manual"]),
+      labelColor: readStoredColor("labelColor", defaults.labelColor),
+      textSize: readNumber("textSize", defaults.textSize, 70, 140),
+      textWeight: WEIGHT_OPTIONS.indexOf(readNumber("textWeight", defaults.textWeight, 500, 800)) !== -1 ? readNumber("textWeight", defaults.textWeight, 500, 800) : defaults.textWeight,
+      labelFont: readOption("labelFont", defaults.labelFont, FONT_OPTIONS),
+      travelSpeed: readNumber("travelSpeed", defaults.travelSpeed, 50, 160),
+      springiness: readNumber("springiness", defaults.springiness, 0, 160),
+      effectIntensity: readNumber("effectIntensity", defaults.effectIntensity, 0, 160),
+      particleColor: readStoredColor("particleColor", defaults.particleColor),
+      particleCount: readNumber("particleCount", defaults.particleCount, 0, 16),
+      soundVolume: readNumber("soundVolume", defaults.soundVolume, 0, 100),
+      soundPitch: readNumber("soundPitch", defaults.soundPitch, 60, 160),
+      hapticStrength: readHapticStrength(),
+      shareScene: readBoolean("shareScene", defaults.shareScene)
     };
+  }
+
+  function readStoredColor(key, fallback) {
+    var raw = readStorage(key);
+    return isHexColor(raw) ? raw.toUpperCase() : fallback;
+  }
+
+  function readOptionalColor(key) {
+    var raw = readStorage(key);
+    return isHexColor(raw) ? raw.toUpperCase() : "";
+  }
+
+  function readHapticStrength() {
+    var raw = readStorage("hapticStrength");
+    if (HAPTIC_OPTIONS.indexOf(raw) !== -1) {
+      return raw;
+    }
+    return readBoolean("hapticsEnabled", defaults.hapticsEnabled) ? "light" : "off";
   }
 
   function readTheme() {
@@ -444,22 +568,13 @@
   }
 
   function copyDefaults() {
-    return {
-      pressCount: defaults.pressCount,
-      theme: defaults.theme,
-      buttonColor: defaults.buttonColor,
-      buttonText: defaults.buttonText,
-      buttonSize: defaults.buttonSize,
-      borderRadius: defaults.borderRadius,
-      depth: defaults.depth,
-      sound: defaults.sound,
-      hapticsEnabled: defaults.hapticsEnabled,
-      animationsReduced: defaults.animationsReduced,
-      effect: defaults.effect,
-      background: defaults.background,
-      preset: defaults.preset,
-      mode: defaults.mode
-    };
+    var copy = {};
+    for (var key in defaults) {
+      if (Object.prototype.hasOwnProperty.call(defaults, key)) {
+        copy[key] = defaults[key];
+      }
+    }
+    return copy;
   }
 
   function renderAll() {
@@ -510,7 +625,11 @@
     var shade = mixColor(color, { r: 0, g: 0, b: 0 }, 0.17);
     var deepShadow = mixColor(color, { r: 0, g: 0, b: 0 }, 0.4);
     var highlight = mixColor(color, { r: 255, g: 255, b: 255 }, 0.24);
-    var ink = getContrastingInk(color);
+    var ink = state.labelColorMode === "manual" ? state.labelColor : getContrastingInk(color);
+    var glow = hexToRgb(state.glowColor);
+    var fill = state.fillMode === "gradient"
+      ? "linear-gradient(" + state.gradientAngle + "deg, " + state.buttonColor + ", " + state.gradientColor + ")"
+      : state.buttonColor;
 
     document.documentElement.style.setProperty("--brand-accent", state.buttonColor);
     document.documentElement.style.setProperty("--accent-rgb", color.r + ", " + color.g + ", " + color.b);
@@ -523,6 +642,48 @@
     pressButton.style.setProperty("--button-shade", toHex(shade));
     pressButton.style.setProperty("--button-deep-shadow", toHex(deepShadow));
     pressButton.style.setProperty("--button-ink", ink);
+    pressButton.style.setProperty("--button-ratio", String(state.buttonRatio / 100));
+    pressButton.style.setProperty("--ring-thickness", state.ringThickness + "px");
+    pressButton.style.setProperty("--ring-color", state.ringColor);
+    pressButton.style.setProperty("--button-fill", fill);
+    pressButton.style.setProperty("--glow-rgb", glow.r + ", " + glow.g + ", " + glow.b);
+    pressButton.style.setProperty("--glow-strength", String(state.glowStrength / 100));
+    pressButton.style.setProperty("--label-scale", String(state.textSize / 100));
+    pressButton.style.setProperty("--label-weight", String(state.textWeight));
+    pressButton.style.setProperty("--label-font", FONT_STACKS[state.labelFont] || "inherit");
+    pressButton.style.setProperty("--particle-color", state.particleColor);
+    document.documentElement.style.setProperty("--press-ms", Math.round(40 * (100 / state.travelSpeed)) + "ms");
+    document.documentElement.style.setProperty("--release-ms", Math.round(280 * (100 / state.travelSpeed)) + "ms");
+    document.documentElement.style.setProperty("--ease-release", state.springiness >= 100
+      ? "cubic-bezier(0.22, " + (1 + state.springiness / 250).toFixed(2) + ", 0.36, 1)"
+      : "cubic-bezier(0.22, 1, 0.36, 1)");
+    document.documentElement.style.setProperty("--particle-color", state.particleColor);
+
+    if (state.bgColor1) {
+      document.body.classList.add("custom-background");
+      document.body.style.setProperty("--custom-bg-1", state.bgColor1);
+      document.body.style.setProperty("--custom-bg-2", state.bgColor2 || state.bgColor1);
+    } else {
+      document.body.classList.remove("custom-background");
+      document.body.style.removeProperty("--custom-bg-1");
+      document.body.style.removeProperty("--custom-bg-2");
+    }
+
+    var previewButton = document.getElementById("preview-button");
+    var previewLabel = document.getElementById("preview-label");
+    if (previewButton) {
+      previewButton.style.setProperty("--button-ratio", String(state.buttonRatio / 100));
+      previewButton.style.setProperty("--button-radius", state.borderRadius + "px");
+      previewButton.style.setProperty("--ring-thickness", state.ringThickness + "px");
+      previewButton.style.setProperty("--ring-color", state.ringColor);
+      previewButton.style.setProperty("--button-fill", fill);
+      previewButton.style.setProperty("--button-color", state.buttonColor);
+      previewButton.style.setProperty("--button-ink", ink);
+      previewButton.style.setProperty("--label-weight", String(state.textWeight));
+    }
+    if (previewLabel) {
+      previewLabel.textContent = state.buttonText.trim() === "" ? defaults.buttonText : state.buttonText;
+    }
 
     if (buttonHousing) {
       buttonHousing.style.setProperty("--button-radius", state.borderRadius + "px");
@@ -544,8 +705,45 @@
     radiusValue.textContent = getRadiusLabel();
     depthSlider.value = String(state.depth);
     depthValue.textContent = state.depth + "px";
+    setControlValue("ratio-slider", state.buttonRatio);
+    setOutputText("ratio-value", (state.buttonRatio / 100).toFixed(2));
+    setControlValue("ring-slider", state.ringThickness);
+    setOutputText("ring-value", state.ringThickness + "px");
+    setControlValue("fill-mode", state.fillMode);
+    setControlValue("gradient-picker", state.gradientColor);
+    setOutputText("gradient-value", state.gradientColor);
+    setControlValue("angle-slider", state.gradientAngle);
+    setOutputText("angle-value", state.gradientAngle + "°");
+    setControlValue("ring-color", state.ringColor);
+    setControlValue("glow-color", state.glowColor);
+    setControlValue("glow-slider", state.glowStrength);
+    setOutputText("glow-value", state.glowStrength + "%");
+    if (state.bgColor1) setControlValue("bg-color-1", state.bgColor1);
+    if (state.bgColor2) setControlValue("bg-color-2", state.bgColor2);
+    setControlValue("label-color-mode", state.labelColorMode);
+    setControlValue("label-color", state.labelColor);
+    setControlValue("text-size-slider", state.textSize);
+    setOutputText("text-size-value", state.textSize + "%");
+    setControlValue("text-weight", String(state.textWeight));
+    setControlValue("label-font", state.labelFont);
+    setControlValue("travel-slider", state.travelSpeed);
+    setOutputText("travel-value", state.travelSpeed + "%");
+    setControlValue("spring-slider", state.springiness);
+    setOutputText("spring-value", state.springiness + "%");
+    setControlValue("intensity-slider", state.effectIntensity);
+    setOutputText("intensity-value", state.effectIntensity + "%");
+    setControlValue("particle-color", state.particleColor);
+    setControlValue("particle-count", state.particleCount);
+    setOutputText("particle-count-value", String(state.particleCount));
+    setControlValue("volume-slider", state.soundVolume);
+    setOutputText("volume-value", state.soundVolume + "%");
+    setControlValue("pitch-slider", state.soundPitch);
+    setOutputText("pitch-value", state.soundPitch + "%");
+    setControlValue("haptic-strength", state.hapticStrength);
+    var shareScene = document.getElementById("share-scene");
+    if (shareScene) shareScene.checked = Boolean(state.shareScene);
     soundSelect.value = state.sound;
-    hapticsToggle.checked = state.hapticsEnabled;
+    hapticsToggle.checked = state.hapticStrength !== "off";
     effectSelect.value = state.effect;
     backgroundSelect.value = state.background;
     animationSetting.value = state.animationsReduced ? "reduced" : "full";
@@ -740,6 +938,7 @@
   }
 
   function markCustom() {
+    pushHistory();
     if (previewActive) {
       commitSharePreview();
     }
@@ -861,14 +1060,11 @@
     });
 
     document.getElementById("reset-appearance").addEventListener("click", function () {
-      state.buttonColor = defaults.buttonColor;
-      state.buttonText = defaults.buttonText;
-      state.buttonSize = defaults.buttonSize;
-      state.borderRadius = defaults.borderRadius;
-      state.depth = defaults.depth;
-      state.preset = defaults.preset;
+      pushHistory();
+      for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+        state[APPEARANCE_KEYS[index]] = defaults[APPEARANCE_KEYS[index]];
+      }
       saveAppearancePreferences();
-      savePreference("preset", state.preset);
       renderButton();
       renderControls();
       showStatus("Appearance reset");
@@ -885,7 +1081,13 @@
     state.buttonSize = preset.buttonSize;
     state.borderRadius = preset.borderRadius;
     state.depth = preset.depth;
+    state.buttonRatio = defaults.buttonRatio;
+    state.ringThickness = defaults.ringThickness;
+    state.fillMode = defaults.fillMode;
+    state.gradientColor = defaults.gradientColor;
+    state.glowColor = preset.buttonColor;
     state.preset = id;
+    pushHistory();
     saveAppearancePreferences();
     savePreference("preset", state.preset);
     renderButton();
@@ -907,45 +1109,75 @@
   }
 
   function snapshotAppearance() {
-    return {
-      buttonColor: state.buttonColor,
-      buttonText: state.buttonText,
-      buttonSize: state.buttonSize,
-      borderRadius: state.borderRadius,
-      depth: state.depth,
-      preset: state.preset
-    };
+    var snapshot = {};
+    for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+      snapshot[APPEARANCE_KEYS[index]] = state[APPEARANCE_KEYS[index]];
+    }
+    snapshot.theme = state.theme;
+    snapshot.background = state.background;
+    snapshot.effect = state.effect;
+    snapshot.mode = state.mode;
+    return snapshot;
   }
 
   function restoreAppearance(snapshot) {
     if (!snapshot) {
       return;
     }
-    state.buttonColor = snapshot.buttonColor;
-    state.buttonText = snapshot.buttonText;
-    state.buttonSize = snapshot.buttonSize;
-    state.borderRadius = snapshot.borderRadius;
-    state.depth = snapshot.depth;
-    state.preset = snapshot.preset;
+    for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+      if (snapshot[APPEARANCE_KEYS[index]] != null) {
+        state[APPEARANCE_KEYS[index]] = snapshot[APPEARANCE_KEYS[index]];
+      }
+    }
+    if (snapshot.theme) state.theme = snapshot.theme;
+    if (snapshot.background) state.background = snapshot.background;
+    if (snapshot.effect) state.effect = snapshot.effect;
+    if (snapshot.mode) state.mode = snapshot.mode;
   }
 
   function appearancesMatch(first, second) {
-    return first.buttonColor === second.buttonColor &&
-      first.buttonText === second.buttonText &&
-      first.buttonSize === second.buttonSize &&
-      first.borderRadius === second.borderRadius &&
-      first.depth === second.depth;
+    for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+      var key = APPEARANCE_KEYS[index];
+      if (key === "preset") continue;
+      var left = first[key] == null ? defaults[key] : first[key];
+      var right = second[key] == null ? defaults[key] : second[key];
+      if (String(left) !== String(right)) {
+        return false;
+      }
+    }
+    if (first.theme && second.theme && first.theme !== second.theme) return false;
+    if (first.background && second.background && first.background !== second.background) return false;
+    if (first.effect && second.effect && first.effect !== second.effect) return false;
+    if (first.mode && second.mode && first.mode !== second.mode) return false;
+    return true;
   }
 
   function saveAppearancePreferences() {
     if (previewActive) {
       commitSharePreview();
     }
-    savePreference("buttonColor", state.buttonColor);
-    savePreference("buttonText", state.buttonText);
-    savePreference("buttonSize", state.buttonSize);
-    savePreference("borderRadius", state.borderRadius);
-    savePreference("depth", state.depth);
+    for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+      savePreference(APPEARANCE_KEYS[index], state[APPEARANCE_KEYS[index]]);
+    }
+    savePreference("hapticsEnabled", state.hapticStrength !== "off");
+    state.hapticsEnabled = state.hapticStrength !== "off";
+  }
+
+  function setControlValue(id, value) {
+    var element = document.getElementById(id);
+    if (element) element.value = String(value);
+  }
+
+  function setOutputText(id, value) {
+    var element = document.getElementById(id);
+    if (element) element.textContent = value;
+  }
+
+  function pushHistory() {
+    if (historyLock) return;
+    undoStack.push(snapshotAppearance());
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack = [];
   }
 
   function parseSharedColor(value) {
@@ -1027,6 +1259,68 @@
       }
     }
 
+    var decoded = decodeShareValue(value, fromHash);
+    var numeric = Math.round(Number(decoded));
+    var extras = {
+      ratio: ["buttonRatio", 70, 140],
+      ring: ["ringThickness", 0, 16],
+      angle: ["gradientAngle", 0, 360],
+      glowStrength: ["glowStrength", 0, 100],
+      textSize: ["textSize", 70, 140],
+      travel: ["travelSpeed", 50, 160],
+      spring: ["springiness", 0, 160],
+      intensity: ["effectIntensity", 0, 160],
+      pcount: ["particleCount", 0, 16],
+      volume: ["soundVolume", 0, 100],
+      pitch: ["soundPitch", 60, 160]
+    };
+    if (extras[key] && Number.isFinite(numeric)) {
+      target[extras[key][0]] = clamp(numeric, extras[key][1], extras[key][2]);
+      return true;
+    }
+
+    if ((key === "color2" || key === "ringColor" || key === "glow" || key === "bg1" || key === "bg2" || key === "ink" || key === "pcolor") && parseSharedColor(decoded)) {
+      var colorKey = { color2: "gradientColor", ringColor: "ringColor", glow: "glowColor", bg1: "bgColor1", bg2: "bgColor2", ink: "labelColor", pcolor: "particleColor" }[key];
+      target[colorKey] = parseSharedColor(decoded);
+      return true;
+    }
+    if (key === "fill" && FILL_OPTIONS.indexOf(decoded) !== -1) {
+      target.fillMode = decoded;
+      return true;
+    }
+    if (key === "inkMode" && (decoded === "auto" || decoded === "manual")) {
+      target.labelColorMode = decoded;
+      return true;
+    }
+    if (key === "weight" && WEIGHT_OPTIONS.indexOf(numeric) !== -1) {
+      target.textWeight = numeric;
+      return true;
+    }
+    if (key === "font" && FONT_OPTIONS.indexOf(decoded) !== -1) {
+      target.labelFont = decoded;
+      return true;
+    }
+    if (key === "haptic" && HAPTIC_OPTIONS.indexOf(decoded) !== -1) {
+      target.hapticStrength = decoded;
+      return true;
+    }
+    if (key === "theme" && (decoded === "system" || decoded === "light" || decoded === "dark")) {
+      target.theme = decoded;
+      return true;
+    }
+    if (key === "background" && BACKGROUND_OPTIONS.indexOf(decoded) !== -1) {
+      target.background = decoded;
+      return true;
+    }
+    if (key === "effect" && EFFECT_OPTIONS.indexOf(decoded) !== -1) {
+      target.effect = decoded;
+      return true;
+    }
+    if (key === "mode" && MODE_OPTIONS.indexOf(decoded) !== -1) {
+      target.mode = decoded;
+      return true;
+    }
+
     return false;
   }
 
@@ -1058,8 +1352,8 @@
     if (search.length > 1) {
       try {
         var params = new URLSearchParams(search);
-        ["color", "label", "size", "radius", "depth", "c", "t", "s", "r", "d"].forEach(function (paramKey) {
-          if (params.has(paramKey) && applyParam(fields, paramKey, params.get(paramKey), false)) {
+        params.forEach(function (value, paramKey) {
+          if (applyParam(fields, paramKey, value, false)) {
             found = true;
           }
         });
@@ -1072,23 +1366,28 @@
   }
 
   function appearanceFromShare(fields) {
-    return {
-      buttonColor: fields.buttonColor || defaults.buttonColor,
-      buttonText: fields.buttonText || defaults.buttonText,
-      buttonSize: fields.buttonSize == null ? defaults.buttonSize : fields.buttonSize,
-      borderRadius: fields.borderRadius == null ? defaults.borderRadius : fields.borderRadius,
-      depth: fields.depth == null ? defaults.depth : fields.depth,
-      preset: "custom"
-    };
+    var appearance = {};
+    for (var index = 0; index < APPEARANCE_KEYS.length; index += 1) {
+      var key = APPEARANCE_KEYS[index];
+      appearance[key] = fields[key] == null || fields[key] === "" && key !== "bgColor1" && key !== "bgColor2" ? defaults[key] : fields[key];
+    }
+    if (fields.buttonColor) appearance.buttonColor = fields.buttonColor;
+    if (fields.buttonText) appearance.buttonText = fields.buttonText;
+    appearance.preset = "custom";
+    appearance.theme = fields.theme || null;
+    appearance.background = fields.background || null;
+    appearance.effect = fields.effect || null;
+    appearance.mode = fields.mode || null;
+    return appearance;
   }
 
   function applyAppearanceFields(appearance) {
-    state.buttonColor = appearance.buttonColor;
-    state.buttonText = appearance.buttonText;
-    state.buttonSize = appearance.buttonSize;
-    state.borderRadius = appearance.borderRadius;
-    state.depth = appearance.depth;
+    restoreAppearance(appearance);
     state.preset = appearance.preset || "custom";
+    if (appearance.theme) state.theme = appearance.theme;
+    if (appearance.background) state.background = appearance.background;
+    if (appearance.effect) state.effect = appearance.effect;
+    if (appearance.mode) state.mode = appearance.mode;
   }
 
   function beginSharePreviewFromUrl() {
@@ -1150,8 +1449,12 @@
     savePreference("buttonText", state.buttonText);
     savePreference("buttonSize", state.buttonSize);
     savePreference("borderRadius", state.borderRadius);
-    savePreference("depth", state.depth);
+    saveAppearancePreferences();
     savePreference("preset", state.preset);
+    if (state.theme) savePreference("theme", state.theme);
+    if (state.background) savePreference("background", state.background);
+    if (state.effect) savePreference("effect", state.effect);
+    if (state.mode) savePreference("mode", state.mode);
   }
 
   function keepSavedAppearance() {
@@ -1163,8 +1466,7 @@
     savedAppearance = null;
     hideSharePreview();
     clearShareParams();
-    renderButton();
-    renderControls();
+    renderAll();
   }
 
   function buildShareSearch() {
@@ -1175,6 +1477,40 @@
       "radius=" + state.borderRadius,
       "depth=" + state.depth
     ];
+    function add(name, value, fallback) {
+      if (String(value) !== String(fallback) && value !== "" && value != null) {
+        parts.push(name + "=" + encodeURIComponent(value));
+      }
+    }
+    add("ratio", state.buttonRatio, defaults.buttonRatio);
+    add("ring", state.ringThickness, defaults.ringThickness);
+    add("fill", state.fillMode, defaults.fillMode);
+    add("color2", state.gradientColor.slice(1).toLowerCase(), defaults.gradientColor.slice(1).toLowerCase());
+    add("angle", state.gradientAngle, defaults.gradientAngle);
+    add("ringColor", state.ringColor.slice(1).toLowerCase(), defaults.ringColor.slice(1).toLowerCase());
+    add("glow", state.glowColor.slice(1).toLowerCase(), defaults.glowColor.slice(1).toLowerCase());
+    add("glowStrength", state.glowStrength, defaults.glowStrength);
+    add("bg1", state.bgColor1 ? state.bgColor1.slice(1).toLowerCase() : "", "");
+    add("bg2", state.bgColor2 ? state.bgColor2.slice(1).toLowerCase() : "", "");
+    add("inkMode", state.labelColorMode, defaults.labelColorMode);
+    add("ink", state.labelColor.slice(1).toLowerCase(), defaults.labelColor.slice(1).toLowerCase());
+    add("textSize", state.textSize, defaults.textSize);
+    add("weight", state.textWeight, defaults.textWeight);
+    add("font", state.labelFont, defaults.labelFont);
+    add("travel", state.travelSpeed, defaults.travelSpeed);
+    add("spring", state.springiness, defaults.springiness);
+    add("intensity", state.effectIntensity, defaults.effectIntensity);
+    add("pcolor", state.particleColor.slice(1).toLowerCase(), defaults.particleColor.slice(1).toLowerCase());
+    add("pcount", state.particleCount, defaults.particleCount);
+    add("volume", state.soundVolume, defaults.soundVolume);
+    add("pitch", state.soundPitch, defaults.soundPitch);
+    add("haptic", state.hapticStrength, defaults.hapticStrength);
+    if (state.shareScene) {
+      parts.push("theme=" + state.theme);
+      parts.push("background=" + state.background);
+      parts.push("effect=" + state.effect);
+      parts.push("mode=" + state.mode);
+    }
     return "?" + parts.join("&");
   }
 
@@ -1322,6 +1658,9 @@
     session.lastPressAt = 0;
     session.pressTimes = [];
     openedPanels = {};
+    customPresets = [];
+    undoStack = [];
+    redoStack = [];
     resetRapid();
 
     previewActive = false;
@@ -1904,7 +2243,7 @@
     } else if (kind === "shockwave" && fxOut) {
       spawnFx(fxOut, "fx-shockwave");
     } else if (kind === "particles" && fxOut) {
-      spawnParticles(Math.min(8, Math.max(0, MAX_LIVE_PARTICLES - liveParticleCount)));
+      spawnParticles(Math.min(state.particleCount, Math.max(0, MAX_LIVE_PARTICLES - liveParticleCount)));
     }
   }
 
@@ -2357,6 +2696,18 @@
     }
   }
 
+  function getAudioOutput(context) {
+    if (!audioContext || audioContext !== context) {
+      return context.destination;
+    }
+    if (!context._buttonGain) {
+      context._buttonGain = context.createGain();
+      context._buttonGain.connect(context.destination);
+    }
+    context._buttonGain.gain.value = state.soundVolume / 100;
+    return context._buttonGain;
+  }
+
   function playPressSound() {
     var profile = state.sound;
     if (!profile || profile === "muted" || typeof AudioContextConstructor !== "function") {
@@ -2395,13 +2746,13 @@
     var oscillator = context.createOscillator();
     var body = context.createGain();
     oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(190, now);
-    oscillator.frequency.exponentialRampToValueAtTime(82, now + 0.07);
+    oscillator.frequency.setValueAtTime(190 * state.soundPitch / 100, now);
+    oscillator.frequency.exponentialRampToValueAtTime(82 * state.soundPitch / 100, now + 0.07);
     body.gain.setValueAtTime(0.0001, now);
     body.gain.exponentialRampToValueAtTime(0.14, now + 0.004);
     body.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
     oscillator.connect(body);
-    body.connect(context.destination);
+    body.connect(getAudioOutput(context));
     oscillator.start(now);
     oscillator.stop(now + 0.075);
     playNoise(context, now, 0.028, 2400, 0.8, 0.09);
@@ -2411,13 +2762,13 @@
     var oscillator = context.createOscillator();
     var body = context.createGain();
     oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(150, now);
-    oscillator.frequency.exponentialRampToValueAtTime(88, now + 0.1);
+    oscillator.frequency.setValueAtTime(150 * state.soundPitch / 100, now);
+    oscillator.frequency.exponentialRampToValueAtTime(88 * state.soundPitch / 100, now + 0.1);
     body.gain.setValueAtTime(0.0001, now);
     body.gain.exponentialRampToValueAtTime(0.07, now + 0.012);
     body.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
     oscillator.connect(body);
-    body.connect(context.destination);
+    body.connect(getAudioOutput(context));
     oscillator.start(now);
     oscillator.stop(now + 0.12);
     playNoise(context, now, 0.05, 1200, 0.6, 0.03);
@@ -2427,13 +2778,13 @@
     var oscillator = context.createOscillator();
     var body = context.createGain();
     oscillator.type = "square";
-    oscillator.frequency.setValueAtTime(660, now);
-    oscillator.frequency.setValueAtTime(880, now + 0.045);
+    oscillator.frequency.setValueAtTime(660 * state.soundPitch / 100, now);
+    oscillator.frequency.setValueAtTime(880 * state.soundPitch / 100, now + 0.045);
     body.gain.setValueAtTime(0.0001, now);
     body.gain.exponentialRampToValueAtTime(0.05, now + 0.005);
     body.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
     oscillator.connect(body);
-    body.connect(context.destination);
+    body.connect(getAudioOutput(context));
     oscillator.start(now);
     oscillator.stop(now + 0.105);
   }
@@ -2443,13 +2794,13 @@
     var oscillator = context.createOscillator();
     var body = context.createGain();
     oscillator.type = "triangle";
-    oscillator.frequency.setValueAtTime(1400, now);
-    oscillator.frequency.exponentialRampToValueAtTime(700, now + 0.02);
+    oscillator.frequency.setValueAtTime(1400 * state.soundPitch / 100, now);
+    oscillator.frequency.exponentialRampToValueAtTime(700 * state.soundPitch / 100, now + 0.02);
     body.gain.setValueAtTime(0.0001, now);
     body.gain.exponentialRampToValueAtTime(0.04, now + 0.003);
     body.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
     oscillator.connect(body);
-    body.connect(context.destination);
+    body.connect(getAudioOutput(context));
     oscillator.start(now);
     oscillator.stop(now + 0.035);
   }
@@ -2472,16 +2823,16 @@
     snap.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     noise.connect(filter);
     filter.connect(snap);
-    snap.connect(context.destination);
+    snap.connect(getAudioOutput(context));
     noise.start(now);
   }
 
   function vibrateOnPress() {
-    if (!state.hapticsEnabled || !supportsHaptics) {
+    if (state.hapticStrength === "off" || !supportsHaptics) {
       return;
     }
     try {
-      navigator.vibrate(10);
+      navigator.vibrate(state.hapticStrength === "strong" ? 24 : 10);
     } catch (error) {
       // Unsupported or blocked vibration is intentionally silent.
     }
@@ -2529,5 +2880,302 @@
     return "#" + [color.r, color.g, color.b].map(function (value) {
       return value.toString(16).padStart(2, "0");
     }).join("").toUpperCase();
+  }
+
+  function loadCustomPresets() {
+    var raw = readStorage("customPresets");
+    var list = [];
+    if (raw) {
+      try {
+        list = JSON.parse(raw);
+      } catch (error) {
+        list = [];
+      }
+    }
+    customPresets = [];
+    if (!Array.isArray(list)) {
+      return;
+    }
+    for (var index = 0; index < list.length && customPresets.length < 12; index += 1) {
+      var item = list[index];
+      if (!item || typeof item !== "object" || typeof item.name !== "string" || !item.look || typeof item.look !== "object") {
+        continue;
+      }
+      customPresets.push({
+        id: typeof item.id === "string" ? item.id : "preset-" + index,
+        name: item.name.slice(0, 20),
+        look: item.look
+      });
+    }
+  }
+
+  function saveCustomPresets() {
+    writeStorage("customPresets", JSON.stringify(customPresets));
+  }
+
+  function renderCustomPresets() {
+    var list = document.getElementById("custom-preset-list");
+    if (!list) {
+      return;
+    }
+    list.textContent = "";
+    for (var index = 0; index < customPresets.length; index += 1) {
+      (function (preset) {
+        var row = document.createElement("div");
+        row.className = "custom-preset-row";
+        var apply = document.createElement("button");
+        apply.className = "preset-chip";
+        apply.type = "button";
+        apply.textContent = preset.name;
+        apply.addEventListener("click", function () {
+          pushHistory();
+          restoreAppearance(preset.look);
+          state.preset = "custom";
+          saveAppearancePreferences();
+          renderButton();
+          renderControls();
+        });
+        var rename = document.createElement("button");
+        rename.className = "preset-button";
+        rename.type = "button";
+        rename.textContent = "Rename";
+        rename.addEventListener("click", function () {
+          var next = window.prompt("Rename preset", preset.name);
+          if (!next) return;
+          preset.name = String(next).slice(0, 20);
+          saveCustomPresets();
+          renderCustomPresets();
+        });
+        var remove = document.createElement("button");
+        remove.className = "preset-button";
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", function () {
+          customPresets = customPresets.filter(function (item) { return item.id !== preset.id; });
+          saveCustomPresets();
+          renderCustomPresets();
+        });
+        row.appendChild(apply);
+        row.appendChild(rename);
+        row.appendChild(remove);
+        list.appendChild(row);
+      }(customPresets[index]));
+    }
+  }
+
+  function applyHistory(snapshot) {
+    historyLock = true;
+    restoreAppearance(snapshot);
+    saveAppearancePreferences();
+    renderAll();
+    historyLock = false;
+  }
+
+  function bindAdvancedCustomization() {
+    loadCustomPresets();
+    renderCustomPresets();
+
+    document.querySelectorAll(".customize-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var id = tab.getAttribute("data-tab");
+        document.querySelectorAll(".customize-tab").forEach(function (other) {
+          var selected = other === tab;
+          other.classList.toggle("is-selected", selected);
+          other.setAttribute("aria-selected", String(selected));
+        });
+        document.querySelectorAll(".customize-pane").forEach(function (pane) {
+          pane.hidden = pane.id !== "pane-" + id;
+        });
+      });
+    });
+
+    function bindRange(id, key, outputId, format, min, max) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      var gestureOpen = false;
+      input.addEventListener("input", function () {
+        if (!gestureOpen) {
+          pushHistory();
+          gestureOpen = true;
+        }
+        if (previewActive) commitSharePreview();
+        if (state.preset !== "custom") {
+          state.preset = "custom";
+          savePreference("preset", state.preset);
+        }
+        state[key] = clamp(Math.round(Number(input.value)), min, max);
+        savePreference(key, state[key]);
+        if (outputId) setOutputText(outputId, format(state[key]));
+        renderButton();
+      });
+      input.addEventListener("change", function () {
+        gestureOpen = false;
+      });
+    }
+
+    bindRange("ratio-slider", "buttonRatio", "ratio-value", function (value) { return (value / 100).toFixed(2); }, 70, 140);
+    bindRange("ring-slider", "ringThickness", "ring-value", function (value) { return value + "px"; }, 0, 16);
+    bindRange("angle-slider", "gradientAngle", "angle-value", function (value) { return value + "°"; }, 0, 360);
+    bindRange("glow-slider", "glowStrength", "glow-value", function (value) { return value + "%"; }, 0, 100);
+    bindRange("text-size-slider", "textSize", "text-size-value", function (value) { return value + "%"; }, 70, 140);
+    bindRange("travel-slider", "travelSpeed", "travel-value", function (value) { return value + "%"; }, 50, 160);
+    bindRange("spring-slider", "springiness", "spring-value", function (value) { return value + "%"; }, 0, 160);
+    bindRange("intensity-slider", "effectIntensity", "intensity-value", function (value) { return value + "%"; }, 0, 160);
+    bindRange("particle-count", "particleCount", "particle-count-value", function (value) { return String(value); }, 0, 16);
+    bindRange("volume-slider", "soundVolume", "volume-value", function (value) { return value + "%"; }, 0, 100);
+    bindRange("pitch-slider", "soundPitch", "pitch-value", function (value) { return value + "%"; }, 60, 160);
+
+    function bindColor(id, key) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      input.addEventListener("input", function () {
+        if (!isHexColor(input.value)) return;
+        markCustom();
+        state[key] = input.value.toUpperCase();
+        savePreference(key, state[key]);
+        renderButton();
+        renderControls();
+      });
+    }
+    bindColor("gradient-picker", "gradientColor");
+    bindColor("ring-color", "ringColor");
+    bindColor("glow-color", "glowColor");
+    bindColor("bg-color-1", "bgColor1");
+    bindColor("bg-color-2", "bgColor2");
+    bindColor("label-color", "labelColor");
+    bindColor("particle-color", "particleColor");
+
+    function bindSelect(id, key, allowed) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      input.addEventListener("change", function () {
+        markCustom();
+        state[key] = allowed.indexOf(input.value) !== -1 || allowed.indexOf(Number(input.value)) !== -1 ? (key === "textWeight" ? Number(input.value) : input.value) : defaults[key];
+        savePreference(key, state[key]);
+        if (key === "hapticStrength") {
+          state.hapticsEnabled = state.hapticStrength !== "off";
+          savePreference("hapticsEnabled", state.hapticsEnabled);
+        }
+        renderButton();
+        renderControls();
+      });
+    }
+    bindSelect("fill-mode", "fillMode", FILL_OPTIONS);
+    bindSelect("label-color-mode", "labelColorMode", ["auto", "manual"]);
+    bindSelect("text-weight", "textWeight", WEIGHT_OPTIONS);
+    bindSelect("label-font", "labelFont", FONT_OPTIONS);
+    bindSelect("haptic-strength", "hapticStrength", HAPTIC_OPTIONS);
+
+    document.querySelectorAll("[data-emoji]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        markCustom();
+        state.buttonText = button.getAttribute("data-emoji");
+        savePreference("buttonText", state.buttonText);
+        renderButton();
+        renderControls();
+      });
+    });
+
+    var clearBg = document.getElementById("clear-bg-colors");
+    if (clearBg) {
+      clearBg.addEventListener("click", function () {
+        markCustom();
+        state.bgColor1 = "";
+        state.bgColor2 = "";
+        savePreference("bgColor1", "");
+        savePreference("bgColor2", "");
+        renderButton();
+      });
+    }
+
+    var shareScene = document.getElementById("share-scene");
+    if (shareScene) {
+      shareScene.addEventListener("change", function () {
+        state.shareScene = shareScene.checked;
+        savePreference("shareScene", state.shareScene);
+      });
+    }
+
+    var previewSound = document.getElementById("preview-sound");
+    if (previewSound) {
+      previewSound.addEventListener("click", function () {
+        var previous = state.sound;
+        if (state.sound === "muted") state.sound = "mechanical";
+        playPressSound();
+        state.sound = previous;
+      });
+    }
+
+    document.querySelectorAll("[data-reset-tab]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var tab = button.getAttribute("data-reset-tab");
+        pushHistory();
+        if (tab === "presets") {
+          customPresets = [];
+          saveCustomPresets();
+          renderCustomPresets();
+          return;
+        }
+        var fields = TAB_FIELDS[tab] || [];
+        for (var index = 0; index < fields.length; index += 1) {
+          state[fields[index]] = defaults[fields[index]];
+        }
+        saveAppearancePreferences();
+        renderButton();
+        renderControls();
+      });
+    });
+
+    var undoButton = document.getElementById("undo-button");
+    var redoButton = document.getElementById("redo-button");
+    if (undoButton) {
+      undoButton.addEventListener("click", function () {
+        if (!undoStack.length) return;
+        redoStack.push(snapshotAppearance());
+        applyHistory(undoStack.pop());
+      });
+    }
+    if (redoButton) {
+      redoButton.addEventListener("click", function () {
+        if (!redoStack.length) return;
+        undoStack.push(snapshotAppearance());
+        applyHistory(redoStack.pop());
+      });
+    }
+
+    var surprise = document.getElementById("surprise-button");
+    if (surprise) {
+      surprise.addEventListener("click", function () {
+        pushHistory();
+        var palette = ["#E53935", "#2563EB", "#7C3AED", "#16A34A", "#F97316", "#22D3EE", "#EC4899", "#111111"];
+        state.buttonColor = palette[Math.floor(Math.random() * palette.length)];
+        state.buttonText = ["GLOW", "POP", "GO", "YES", "HI"][Math.floor(Math.random() * 5)];
+        state.buttonSize = 220 + Math.floor(Math.random() * 140);
+        state.borderRadius = [10, 16, 64, 200][Math.floor(Math.random() * 4)];
+        state.depth = 4 + Math.floor(Math.random() * 10);
+        state.buttonRatio = 90 + Math.floor(Math.random() * 21);
+        state.labelColorMode = "auto";
+        state.preset = "custom";
+        saveAppearancePreferences();
+        renderButton();
+        renderControls();
+      });
+    }
+
+    var savePreset = document.getElementById("save-preset");
+    if (savePreset) {
+      savePreset.addEventListener("click", function () {
+        if (customPresets.length >= 12) {
+          showStatus("12 preset limit");
+          return;
+        }
+        var nameInput = document.getElementById("preset-name");
+        var name = nameInput && nameInput.value.trim() ? nameInput.value.trim().slice(0, 20) : "Preset " + (customPresets.length + 1);
+        customPresets.push({ id: "custom-" + Date.now(), name: name, look: snapshotAppearance() });
+        saveCustomPresets();
+        renderCustomPresets();
+        if (nameInput) nameInput.value = "";
+      });
+    }
   }
 }());

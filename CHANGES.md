@@ -112,3 +112,24 @@ Nothing in this phase. Clipboard fallback was implemented; the automated check u
 
 - This VM did not hold 60fps under 4× CPU throttle either before or after (p95 stayed 33.4ms). No physical mid-range phone was available.
 - Weak-device blur cutting was implemented from `hardwareConcurrency` / `deviceMemory`; it was not profiled on a separate low-end device.
+
+## Phase 5: Customization
+
+### What changed
+
+- Customize is split into Shape, Color, Text, Motion, Sound, and Presets tabs, with a live preview that stays visible on mobile.
+- Shape adds width/height ratio and ring thickness. Color adds gradient, ring, glow, and optional custom background colors. Text adds label color, size, weight, system fonts, and emoji labels. Motion adds travel, spring, intensity, particle color and count. Sound adds volume, pitch, preview, and haptic strength.
+- The original six presets remain. Visitors can save, rename, and delete up to 12 of their own.
+- Surprise me, Undo/Redo, and per-tab reset were added.
+- New non-default visual fields are included in share links. An optional Include scene toggle also shares theme, background, effect, and mode. Old five-field links still open as a preview.
+- First-load defaults keep ratio 1, ring 0, solid fill, and auto label ink so a first-time visitor still sees the previous Neon look.
+
+### Verified
+
+- Playwright: default look unchanged; six tabs; ratio applies; undo/redo; custom preset save; Surprise me; share link includes `ratio`; old five-field link still previews; mobile Customize preview is on screen.
+- Phase 1 share checks, phase 3 layout/a11y checks, and `test-results/mobile-check.js` passed after opening the Text tab for the label field.
+
+### Skipped
+
+- Sound pitch and volume were wired into Web Audio, but they were not measured with an audio analyzer.
+- Rename uses `window.prompt`; that dialog was not exercised in the automated check.

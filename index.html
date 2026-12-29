@@ -247,10 +247,83 @@
         </button>
       </div>
 
-      <div class="panel-content">
-        <section class="control-section" aria-labelledby="appearance-title">
-          <h3 id="appearance-title">Appearance</h3>
+      <div class="panel-content customize-content">
+        <div class="customize-preview" id="customize-preview">
+          <div class="preview-housing">
+            <div class="preview-button" id="preview-button"><span id="preview-label">GLOW</span></div>
+          </div>
+        </div>
 
+        <div class="customize-toolbar">
+          <button class="preset-button" id="undo-button" type="button">Undo</button>
+          <button class="preset-button" id="redo-button" type="button">Redo</button>
+          <button class="preset-button" id="surprise-button" type="button">Surprise me</button>
+        </div>
+
+        <div class="customize-tabs" role="tablist" aria-label="Customize sections">
+          <button class="customize-tab is-selected" type="button" role="tab" id="tab-shape" aria-controls="pane-shape" aria-selected="true" data-tab="shape">Shape</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-color" aria-controls="pane-color" aria-selected="false" data-tab="color">Color</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-text" aria-controls="pane-text" aria-selected="false" data-tab="text">Text</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-motion" aria-controls="pane-motion" aria-selected="false" data-tab="motion">Motion</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-sound" aria-controls="pane-sound" aria-selected="false" data-tab="sound">Sound</button>
+          <button class="customize-tab" type="button" role="tab" id="tab-presets" aria-controls="pane-presets" aria-selected="false" data-tab="presets">Presets</button>
+        </div>
+
+        <section class="control-section customize-pane" id="pane-shape" role="tabpanel" aria-labelledby="tab-shape">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="size-slider">Size</label>
+              <output id="size-value">320px</output>
+            </div>
+            <input class="range-input" id="size-slider" type="range" min="150" max="400" step="1" value="320">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="radius-slider">Border radius</label>
+              <output id="radius-value">Pill</output>
+            </div>
+            <input class="range-input" id="radius-slider" type="range" min="0" max="200" step="1" value="200">
+            <div class="preset-row" role="group" aria-label="Border radius presets">
+              <button class="preset-button" type="button" data-radius="0">Square</button>
+              <button class="preset-button" type="button" data-radius="16">Rounded</button>
+              <button class="preset-button" type="button" data-radius="64">Very rounded</button>
+              <button class="preset-button" type="button" data-radius="200">Pill</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="depth-slider">Depth</label>
+              <output id="depth-value">10px</output>
+            </div>
+            <input class="range-input" id="depth-slider" type="range" min="2" max="16" step="1" value="10">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ratio-slider">Width / height</label>
+              <output id="ratio-value">1.00</output>
+            </div>
+            <input class="range-input" id="ratio-slider" type="range" min="70" max="140" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ring-slider">Ring thickness</label>
+              <output id="ring-value">0px</output>
+            </div>
+            <input class="range-input" id="ring-slider" type="range" min="0" max="16" step="1" value="0">
+          </div>
+          <button class="text-button" type="button" data-reset-tab="shape">Reset Shape</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-color" role="tabpanel" aria-labelledby="tab-color" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="fill-mode">Fill</label>
+            </div>
+            <select class="select-input" id="fill-mode">
+              <option value="solid">Solid</option>
+              <option value="gradient">Two-color gradient</option>
+            </select>
+          </div>
           <div class="control-group">
             <div class="control-label-row">
               <label for="color-picker">Color</label>
@@ -269,7 +342,50 @@
               </div>
             </div>
           </div>
+          <div class="control-group" id="gradient-fields">
+            <div class="control-label-row">
+              <label for="gradient-picker">Second color</label>
+              <output id="gradient-value">#67E8F9</output>
+            </div>
+            <input id="gradient-picker" type="color" value="#67E8F9" aria-label="Choose gradient color">
+            <div class="control-label-row">
+              <label for="angle-slider">Gradient angle</label>
+              <output id="angle-value">180°</output>
+            </div>
+            <input class="range-input" id="angle-slider" type="range" min="0" max="360" step="1" value="180">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="ring-color">Ring color</label>
+            </div>
+            <input id="ring-color" type="color" value="#FFFFFF">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="glow-color">Glow color</label>
+            </div>
+            <input id="glow-color" type="color" value="#22D3EE">
+            <div class="control-label-row">
+              <label for="glow-slider">Glow strength</label>
+              <output id="glow-value">100%</output>
+            </div>
+            <input class="range-input" id="glow-slider" type="range" min="0" max="100" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="bg-color-1">Background color</label>
+            </div>
+            <input id="bg-color-1" type="color" value="#F2F1ED">
+            <div class="control-label-row">
+              <label for="bg-color-2">Background accent</label>
+            </div>
+            <input id="bg-color-2" type="color" value="#D6E4F0">
+            <button class="preset-button" id="clear-bg-colors" type="button">Use theme background</button>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="color">Reset Color</button>
+        </section>
 
+        <section class="control-section customize-pane" id="pane-text" role="tabpanel" aria-labelledby="tab-text" hidden>
           <div class="control-group">
             <div class="control-label-row">
               <label for="label-input">Label text</label>
@@ -277,40 +393,123 @@
             </div>
             <input class="text-input" id="label-input" type="text" maxlength="20" placeholder="GLOW" autocomplete="off">
           </div>
-
           <div class="control-group">
-            <div class="control-label-row">
-              <label for="size-slider">Size</label>
-              <output id="size-value">320px</output>
-            </div>
-            <input class="range-input" id="size-slider" type="range" min="150" max="400" step="1" value="320">
-          </div>
-
-          <div class="control-group">
-            <div class="control-label-row">
-              <label for="radius-slider">Border radius</label>
-              <output id="radius-value">Pill</output>
-            </div>
-            <input class="range-input" id="radius-slider" type="range" min="0" max="200" step="1" value="200">
-            <div class="preset-row" role="group" aria-label="Border radius presets">
-              <button class="preset-button" type="button" data-radius="0">Square</button>
-              <button class="preset-button" type="button" data-radius="16">Rounded</button>
-              <button class="preset-button" type="button" data-radius="64">Very rounded</button>
-              <button class="preset-button" type="button" data-radius="200">Pill</button>
+            <div class="preset-row" role="group" aria-label="Emoji labels">
+              <button class="preset-button" type="button" data-emoji="✨">✨</button>
+              <button class="preset-button" type="button" data-emoji="🔥">🔥</button>
+              <button class="preset-button" type="button" data-emoji="💥">💥</button>
+              <button class="preset-button" type="button" data-emoji="😎">😎</button>
             </div>
           </div>
-
           <div class="control-group">
             <div class="control-label-row">
-              <label for="depth-slider">Depth</label>
-              <output id="depth-value">10px</output>
+              <label for="label-color-mode">Label color</label>
             </div>
-            <input class="range-input" id="depth-slider" type="range" min="2" max="16" step="1" value="10">
+            <select class="select-input" id="label-color-mode">
+              <option value="auto">Auto contrast</option>
+              <option value="manual">Manual</option>
+            </select>
+            <input id="label-color" type="color" value="#111111" aria-label="Manual label color">
           </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="text-size-slider">Text size</label>
+              <output id="text-size-value">100%</output>
+            </div>
+            <input class="range-input" id="text-size-slider" type="range" min="70" max="140" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="text-weight">Weight</label>
+            </div>
+            <select class="select-input" id="text-weight">
+              <option value="500">Medium</option>
+              <option value="700">Bold</option>
+              <option value="800">Heavy</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="label-font">Font</label>
+            </div>
+            <select class="select-input" id="label-font">
+              <option value="system">System</option>
+              <option value="serif">Serif</option>
+              <option value="mono">Mono</option>
+              <option value="rounded">Rounded</option>
+            </select>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="text">Reset Text</button>
         </section>
 
-        <section class="control-section" aria-labelledby="presets-title">
-          <h3 id="presets-title">Presets</h3>
+        <section class="control-section customize-pane" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="travel-slider">Travel speed</label>
+              <output id="travel-value">100%</output>
+            </div>
+            <input class="range-input" id="travel-slider" type="range" min="50" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="spring-slider">Springiness</label>
+              <output id="spring-value">100%</output>
+            </div>
+            <input class="range-input" id="spring-slider" type="range" min="0" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="intensity-slider">Effect intensity</label>
+              <output id="intensity-value">100%</output>
+            </div>
+            <input class="range-input" id="intensity-slider" type="range" min="0" max="160" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="particle-color">Particle color</label>
+            </div>
+            <input id="particle-color" type="color" value="#FFFFFF">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="particle-count">Particle count</label>
+              <output id="particle-count-value">8</output>
+            </div>
+            <input class="range-input" id="particle-count" type="range" min="0" max="16" step="1" value="8">
+          </div>
+          <button class="text-button" type="button" data-reset-tab="motion">Reset Motion</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="volume-slider">Volume</label>
+              <output id="volume-value">100%</output>
+            </div>
+            <input class="range-input" id="volume-slider" type="range" min="0" max="100" step="1" value="100">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="pitch-slider">Pitch</label>
+              <output id="pitch-value">100%</output>
+            </div>
+            <input class="range-input" id="pitch-slider" type="range" min="60" max="160" step="1" value="100">
+          </div>
+          <button class="text-button" id="preview-sound" type="button">Preview sound</button>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="haptic-strength">Haptic strength</label>
+            </div>
+            <select class="select-input" id="haptic-strength">
+              <option value="off">Off</option>
+              <option value="light">Light</option>
+              <option value="strong">Strong</option>
+            </select>
+          </div>
+          <button class="text-button" type="button" data-reset-tab="sound">Reset Sound</button>
+        </section>
+
+        <section class="control-section customize-pane" id="pane-presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
           <div class="preset-grid" role="group" aria-label="Button presets">
             <button class="preset-chip" type="button" data-preset="classic">Classic</button>
             <button class="preset-chip" type="button" data-preset="arcade">Arcade</button>
@@ -319,9 +518,22 @@
             <button class="preset-chip" type="button" data-preset="minimal">Minimal</button>
             <button class="preset-chip" type="button" data-preset="neon">Neon</button>
           </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="preset-name">Save current look</label>
+            </div>
+            <input class="text-input" id="preset-name" type="text" maxlength="20" placeholder="My preset" autocomplete="off">
+            <button class="text-button" id="save-preset" type="button">Save preset</button>
+          </div>
+          <div class="custom-preset-list" id="custom-preset-list"></div>
+          <button class="text-button" type="button" data-reset-tab="presets">Reset Presets</button>
         </section>
 
         <div class="share-row">
+          <label class="share-scene-toggle">
+            <input id="share-scene" type="checkbox">
+            Include scene (theme, background, effect, mode)
+          </label>
           <button class="text-button share-button" id="copy-link" type="button">Copy link</button>
           <p class="share-hint">Copy a link to this look. Opening it shows a preview; nothing is saved until Apply.</p>
           <label class="share-fallback-label" id="share-fallback-wrap" hidden>
