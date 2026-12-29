@@ -176,6 +176,14 @@
       </button>
     </nav>
 
+    <div class="share-preview" id="share-preview" hidden>
+      <p class="share-preview-copy">Previewing a shared button. Nothing is saved until you apply it.</p>
+      <div class="share-preview-actions">
+        <button class="share-preview-apply" id="share-apply" type="button">Apply</button>
+        <button class="share-preview-keep" id="share-keep" type="button">Keep mine</button>
+      </div>
+    </div>
+
     <main class="stage">
       <div class="experience">
         <section class="hero-intro" aria-labelledby="hero-title">
@@ -311,7 +319,11 @@
 
         <div class="share-row">
           <button class="text-button share-button" id="copy-link" type="button">Copy link</button>
-          <p class="share-hint">The URL updates as you customize. Anyone who opens it gets your button.</p>
+          <p class="share-hint">Copy a link to this look. Opening it shows a preview; nothing is saved until Apply.</p>
+          <label class="share-fallback-label" id="share-fallback-wrap" hidden>
+            <span>Copy this link</span>
+            <input class="text-input share-fallback" id="share-fallback" type="text" readonly>
+          </label>
         </div>
 
         <button class="text-button" id="reset-appearance" type="button">Reset appearance</button>

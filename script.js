@@ -94,6 +94,8 @@
   };
   var rapid = { running: false, startTime: 0, count: 0, timerId: null, resetTimer: null };
   var openedPanels = {};
+  var previewActive = false;
+  var savedAppearance = null;
 
   var activePress = null;
   var activePanel = null;
@@ -145,6 +147,11 @@
   var backgroundSelect = document.getElementById("background-select");
   var animationSetting = document.getElementById("animation-setting");
   var copyLinkButton = document.getElementById("copy-link");
+  var sharePreview = document.getElementById("share-preview");
+  var shareApplyButton = document.getElementById("share-apply");
+  var shareKeepButton = document.getElementById("share-keep");
+  var shareFallbackWrap = document.getElementById("share-fallback-wrap");
+  var shareFallback = document.getElementById("share-fallback");
   var resetEverythingButton = document.getElementById("reset-everything");
   var resetConfirm = document.getElementById("reset-confirm");
   var resetCancelButton = document.getElementById("reset-cancel");
@@ -172,7 +179,7 @@
       state.sound = "muted";
     }
 
-    var urlApplied = applyConfigFromUrl();
+    beginSharePreviewFromUrl();
 
     renderAll();
     bindThemeEvents();
@@ -189,10 +196,6 @@
 
     if (state.mode === "rapid") {
       showStatus("Press 10 times — go");
-    }
-
-    if (urlApplied) {
-      syncShareUrl();
     }
   }
 
@@ -578,6 +581,9 @@
   }
 
   function markCustom() {
+    if (previewActive) {
+      commitSharePreview();
+    }
     if (state.preset !== "custom") {
       state.preset = "custom";
       savePreference("preset", state.preset);
@@ -629,7 +635,6 @@
       markCustom();
       savePreference("buttonText", state.buttonText);
       renderButton();
-      scheduleShareSync();
     });
 
     sizeSlider.addEventListener("input", function (event) {
@@ -640,7 +645,6 @@
       sizeValue.textContent = state.buttonSize + "px";
       radiusValue.textContent = getRadiusLabel();
       updateSelectedControls();
-      scheduleShareSync();
     });
 
     radiusSlider.addEventListener("input", function (event) {
@@ -650,7 +654,6 @@
       renderButton();
       radiusValue.textContent = getRadiusLabel();
       updateSelectedControls();
-      scheduleShareSync();
     });
 
     depthSlider.addEventListener("input", function (event) {
@@ -659,7 +662,6 @@
       savePreference("depth", state.depth);
       renderButton();
       depthValue.textContent = state.depth + "px";
-      scheduleShareSync();
     });
 
     document.querySelectorAll("[data-color]").forEach(function (swatch) {
@@ -675,7 +677,6 @@
         savePreference("borderRadius", state.borderRadius);
         renderButton();
         renderControls();
-        scheduleShareSync();
       });
     });
 
@@ -696,7 +697,6 @@
       savePreference("preset", state.preset);
       renderButton();
       renderControls();
-      syncShareUrl();
       showStatus("Appearance reset");
     });
   }
@@ -716,7 +716,6 @@
     savePreference("preset", state.preset);
     renderButton();
     renderControls();
-    syncShareUrl();
     showStatus(id + " preset applied");
   }
 
@@ -731,10 +730,43 @@
     colorPicker.value = state.buttonColor;
     colorValue.textContent = state.buttonColor;
     updateSelectedControls();
-    scheduleShareSync();
+  }
+
+  function snapshotAppearance() {
+    return {
+      buttonColor: state.buttonColor,
+      buttonText: state.buttonText,
+      buttonSize: state.buttonSize,
+      borderRadius: state.borderRadius,
+      depth: state.depth,
+      preset: state.preset
+    };
+  }
+
+  function restoreAppearance(snapshot) {
+    if (!snapshot) {
+      return;
+    }
+    state.buttonColor = snapshot.buttonColor;
+    state.buttonText = snapshot.buttonText;
+    state.buttonSize = snapshot.buttonSize;
+    state.borderRadius = snapshot.borderRadius;
+    state.depth = snapshot.depth;
+    state.preset = snapshot.preset;
+  }
+
+  function appearancesMatch(first, second) {
+    return first.buttonColor === second.buttonColor &&
+      first.buttonText === second.buttonText &&
+      first.buttonSize === second.buttonSize &&
+      first.borderRadius === second.borderRadius &&
+      first.depth === second.depth;
   }
 
   function saveAppearancePreferences() {
+    if (previewActive) {
+      commitSharePreview();
+    }
     savePreference("buttonColor", state.buttonColor);
     savePreference("buttonText", state.buttonText);
     savePreference("buttonSize", state.buttonSize);
@@ -762,54 +794,61 @@
     return null;
   }
 
-  function applyParam(key, value) {
-    if (!value) {
+  function decodeShareValue(value, fromHash) {
+    var text = String(value == null ? "" : value);
+    if (!fromHash) {
+      return text;
+    }
+    try {
+      return decodeURIComponent(text.replace(/\+/g, " "));
+    } catch (error) {
+      return text;
+    }
+  }
+
+  function applyParam(target, key, value, fromHash) {
+    if (value == null || value === "") {
       return false;
     }
 
     if (key === "color" || key === "c") {
-      var hex = parseSharedColor(value);
+      var hex = parseSharedColor(decodeShareValue(value, fromHash));
       if (hex) {
-        state.buttonColor = hex;
+        target.buttonColor = hex;
         return true;
       }
       return false;
     }
 
     if (key === "label" || key === "t") {
-      var text = "";
-      try {
-        text = decodeURIComponent(String(value).replace(/\+/g, " "));
-      } catch (error) {
-        text = String(value);
-      }
+      var text = decodeShareValue(value, fromHash).slice(0, 20);
       if (text.trim() !== "") {
-        state.buttonText = text.slice(0, 20);
+        target.buttonText = text;
         return true;
       }
       return false;
     }
 
     if (key === "size" || key === "s") {
-      var size = Math.round(Number(value));
+      var size = Math.round(Number(decodeShareValue(value, fromHash)));
       if (Number.isFinite(size)) {
-        state.buttonSize = clamp(size, 150, 400);
+        target.buttonSize = clamp(size, 150, 400);
         return true;
       }
     }
 
     if (key === "radius" || key === "r") {
-      var radius = Math.round(Number(value));
+      var radius = Math.round(Number(decodeShareValue(value, fromHash)));
       if (Number.isFinite(radius)) {
-        state.borderRadius = clamp(radius, 0, 200);
+        target.borderRadius = clamp(radius, 0, 200);
         return true;
       }
     }
 
     if (key === "depth" || key === "d") {
-      var depth = Math.round(Number(value));
+      var depth = Math.round(Number(decodeShareValue(value, fromHash)));
       if (Number.isFinite(depth)) {
-        state.depth = clamp(depth, 2, 16);
+        target.depth = clamp(depth, 2, 16);
         return true;
       }
     }
@@ -817,28 +856,15 @@
     return false;
   }
 
-  function applyConfigFromUrl() {
-    var applied = false;
-    var search = window.location.search || "";
+  function readShareFields() {
+    var fields = {};
+    var found = false;
+    var hash = window.location.hash;
     var index;
     var separator;
     var key;
     var value;
 
-    if (search.length > 1) {
-      try {
-        var params = new URLSearchParams(search);
-        ["color", "label", "size", "radius", "depth"].forEach(function (paramKey) {
-          if (params.has(paramKey) && applyParam(paramKey, params.get(paramKey))) {
-            applied = true;
-          }
-        });
-      } catch (error) {
-        // Ignore malformed query strings and fall back to stored state.
-      }
-    }
-
-    var hash = window.location.hash;
     if (hash && hash.length > 2) {
       var pairs = hash.slice(1).split("&");
       for (index = 0; index < pairs.length; index += 1) {
@@ -848,73 +874,169 @@
         }
         key = pairs[index].slice(0, separator);
         value = pairs[index].slice(separator + 1);
-        if (applyParam(key, value)) {
-          applied = true;
+        if (applyParam(fields, key, value, true)) {
+          found = true;
         }
       }
     }
 
-    if (applied) {
-      state.preset = "custom";
-      saveAppearancePreferences();
-      savePreference("preset", state.preset);
+    var search = window.location.search || "";
+    if (search.length > 1) {
+      try {
+        var params = new URLSearchParams(search);
+        ["color", "label", "size", "radius", "depth", "c", "t", "s", "r", "d"].forEach(function (paramKey) {
+          if (params.has(paramKey) && applyParam(fields, paramKey, params.get(paramKey), false)) {
+            found = true;
+          }
+        });
+      } catch (error) {
+        // Ignore malformed query strings.
+      }
     }
 
-    return applied;
+    return found ? fields : null;
   }
 
-  function buildShareSearch() {
-    var query = "";
-    var parts = [];
-
-    if (state.buttonColor !== defaults.buttonColor) {
-      parts.push("color=" + state.buttonColor.slice(1).toLowerCase());
-    }
-    if (state.buttonText !== defaults.buttonText) {
-      parts.push("label=" + encodeURIComponent(state.buttonText));
-    }
-    if (state.buttonSize !== defaults.buttonSize) {
-      parts.push("size=" + state.buttonSize);
-    }
-    if (state.borderRadius !== defaults.borderRadius) {
-      parts.push("radius=" + state.borderRadius);
-    }
-    if (state.depth !== defaults.depth) {
-      parts.push("depth=" + state.depth);
-    }
-
-    if (parts.length) {
-      query = "?" + parts.join("&");
-    }
-    return query;
+  function appearanceFromShare(fields) {
+    return {
+      buttonColor: fields.buttonColor || defaults.buttonColor,
+      buttonText: fields.buttonText || defaults.buttonText,
+      buttonSize: fields.buttonSize == null ? defaults.buttonSize : fields.buttonSize,
+      borderRadius: fields.borderRadius == null ? defaults.borderRadius : fields.borderRadius,
+      depth: fields.depth == null ? defaults.depth : fields.depth,
+      preset: "custom"
+    };
   }
 
-  function syncShareUrl() {
+  function applyAppearanceFields(appearance) {
+    state.buttonColor = appearance.buttonColor;
+    state.buttonText = appearance.buttonText;
+    state.buttonSize = appearance.buttonSize;
+    state.borderRadius = appearance.borderRadius;
+    state.depth = appearance.depth;
+    state.preset = appearance.preset || "custom";
+  }
+
+  function beginSharePreviewFromUrl() {
+    var fields = readShareFields();
+    if (!fields) {
+      return;
+    }
+
+    var incoming = appearanceFromShare(fields);
+    var current = snapshotAppearance();
+    if (appearancesMatch(incoming, current)) {
+      clearShareParams();
+      return;
+    }
+
+    savedAppearance = current;
+    previewActive = true;
+    applyAppearanceFields(incoming);
+    showSharePreview();
+  }
+
+  function showSharePreview() {
+    if (sharePreview) {
+      sharePreview.hidden = false;
+    }
+  }
+
+  function hideSharePreview() {
+    if (sharePreview) {
+      sharePreview.hidden = true;
+    }
+  }
+
+  function clearShareParams() {
     try {
-      var nextUrl = window.location.pathname + buildShareSearch();
-      var currentUrl = window.location.pathname + window.location.search;
-      if (nextUrl !== currentUrl || window.location.hash) {
+      var nextUrl = window.location.pathname + (window.location.search ? "" : "");
+      if (window.location.protocol === "file:") {
+        nextUrl = window.location.href.split("#")[0].split("?")[0];
+      } else {
+        nextUrl = window.location.pathname;
+      }
+      if (window.location.search || window.location.hash) {
         window.history.replaceState(null, "", nextUrl);
       }
     } catch (error) {
-      // file:// or restricted history access: sharing simply stays out of sync.
+      // file:// or restricted history access: leave the address as-is.
     }
   }
 
-  function scheduleShareSync() {
-    if (shareTimer) {
-      window.clearTimeout(shareTimer);
+  function commitSharePreview() {
+    if (!previewActive) {
+      return;
     }
-    shareTimer = window.setTimeout(function () {
-      shareTimer = null;
-      syncShareUrl();
-    }, 150);
+    previewActive = false;
+    savedAppearance = null;
+    hideSharePreview();
+    clearShareParams();
+    savePreference("buttonColor", state.buttonColor);
+    savePreference("buttonText", state.buttonText);
+    savePreference("buttonSize", state.buttonSize);
+    savePreference("borderRadius", state.borderRadius);
+    savePreference("depth", state.depth);
+    savePreference("preset", state.preset);
+  }
+
+  function keepSavedAppearance() {
+    if (!previewActive) {
+      return;
+    }
+    restoreAppearance(savedAppearance);
+    previewActive = false;
+    savedAppearance = null;
+    hideSharePreview();
+    clearShareParams();
+    renderButton();
+    renderControls();
+  }
+
+  function buildShareSearch() {
+    var parts = [
+      "color=" + state.buttonColor.slice(1).toLowerCase(),
+      "label=" + encodeURIComponent(state.buttonText),
+      "size=" + state.buttonSize,
+      "radius=" + state.borderRadius,
+      "depth=" + state.depth
+    ];
+    return "?" + parts.join("&");
+  }
+
+  function buildShareUrl() {
+    var href = window.location.href.split("#")[0].split("?")[0];
+    return href + buildShareSearch();
+  }
+
+  function showShareFallback(url) {
+    if (!shareFallbackWrap || !shareFallback) {
+      return;
+    }
+    shareFallbackWrap.hidden = false;
+    shareFallback.value = url;
+    shareFallback.focus();
+    shareFallback.select();
   }
 
   function bindShareEvents() {
+    if (shareApplyButton) {
+      shareApplyButton.addEventListener("click", function () {
+        commitSharePreview();
+        showStatus("Shared look applied");
+      });
+    }
+
+    if (shareKeepButton) {
+      shareKeepButton.addEventListener("click", function () {
+        keepSavedAppearance();
+        showStatus("Kept your button");
+      });
+    }
+
     if (copyLinkButton) {
       copyLinkButton.addEventListener("click", function () {
-        syncShareUrl();
+        var url = buildShareUrl();
         var showFeedback = function (message) {
           copyLinkButton.textContent = message;
           copyLinkButton.classList.toggle("is-copied", message === "Link copied");
@@ -928,22 +1050,26 @@
           }, 1800);
         };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(window.location.href).then(function () {
+          navigator.clipboard.writeText(url).then(function () {
+            if (shareFallbackWrap) {
+              shareFallbackWrap.hidden = true;
+            }
             showFeedback("Link copied");
           }, function () {
-            showFeedback("Link is in the address bar");
+            showShareFallback(url);
+            showFeedback("Copy the link below");
           });
         } else {
-          showFeedback("Link is in the address bar");
+          showShareFallback(url);
+          showFeedback("Copy the link below");
         }
       });
     }
 
     window.addEventListener("hashchange", function () {
-      if (applyConfigFromUrl()) {
-        renderButton();
-        renderControls();
-      }
+      beginSharePreviewFromUrl();
+      renderButton();
+      renderControls();
     });
   }
 
@@ -1023,8 +1149,11 @@
     openedPanels = {};
     resetRapid();
 
+    previewActive = false;
+    savedAppearance = null;
+    hideSharePreview();
     renderAll();
-    syncShareUrl();
+    clearShareParams();
     showStatus("Everything reset");
   }
 
