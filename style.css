@@ -2642,6 +2642,10 @@ body[data-mode="zen"] .counter-number.tick {
 }
 
 @media (max-width: 639px) {
+  .focus-enter {
+    display: none;
+  }
+
   .site-footer {
     display: none;
   }

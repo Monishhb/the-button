@@ -152,3 +152,25 @@ Nothing in this phase. Clipboard fallback was implemented; the automated check u
 ### Skipped
 
 - Import confirmation was auto-accepted in Playwright; a cancelled import was not separately tested.
+
+## Phase 7: Offline, docs, tests
+
+### What changed
+
+- Added `manifest.webmanifest`, PNG icons, and a versioned `sw.js` using relative paths. The worker skips registration on `file://`. New workers call `skipWaiting` and `clients.claim`, and fetches prefer the network so returning visitors get updates.
+- README now matches sharing preview, muted default sound, stats labels, tests, and offline behavior.
+- Added `package.json`, `package-lock.json`, Playwright tests that start their own server, and a GitHub Actions workflow.
+- Added `.gitignore` and untracked `.DS_Store`, `test-results/.DS_Store`, and `test-results/debug-390.png`.
+- On small screens, Focus mode is opened from Settings so the main layout stays intact. Desktop still has a Focus mode button under the hint.
+
+### Verified
+
+- `npx playwright test`: 11 passed. Covered sharing, preview, Keep mine, old hash links, Night Owl, reset scope, Curious, day rollover, presets, undo/redo, export/import, layout at 844×390 and 1280×800, and offline reload.
+- Screenshots checked at 375×667, 390×844, 430×932, 844×390, and 1280×800 in light and dark. Counter and mode chip were fully visible at 844×390. 1280×800 fit the viewport. 375×667 fit after moving the mobile Focus entry into Settings.
+- `file://` press incremented the count with no page errors.
+
+### Skipped
+
+- GitHub Actions was added but not run on GitHub from this environment.
+- Install-to-home-screen was not tested on a phone.
+- 390×844 still reports a document height of 854px, the same small overflow recorded before this update.

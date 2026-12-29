@@ -310,6 +310,7 @@
     bindModeEvents();
     bindMenuEvents();
     bindExtraFeatures();
+    registerServiceWorker();
 
     evaluateAchievements();
 
@@ -3324,12 +3325,21 @@
     }
 
     var focusEnter = document.getElementById("focus-enter");
+    var focusEnterSettings = document.getElementById("focus-enter-settings");
     var focusExit = document.getElementById("focus-exit");
+    function enterFocusMode() {
+      document.body.classList.add("focus-mode");
+      if (focusExit) focusExit.hidden = false;
+      if (activePanel) {
+        panelStack = [];
+        closePanel();
+      }
+    }
     if (focusEnter) {
-      focusEnter.addEventListener("click", function () {
-        document.body.classList.add("focus-mode");
-        if (focusExit) focusExit.hidden = false;
-      });
+      focusEnter.addEventListener("click", enterFocusMode);
+    }
+    if (focusEnterSettings) {
+      focusEnterSettings.addEventListener("click", enterFocusMode);
     }
     if (focusExit) {
       focusExit.addEventListener("click", function () {
@@ -3371,6 +3381,15 @@
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator) || window.location.protocol === "file:") {
+      return;
+    }
+    navigator.serviceWorker.register("./sw.js").catch(function () {
+      // Offline caching is optional; pressing still works without it.
+    });
   }
 
   function importAppData(file) {
